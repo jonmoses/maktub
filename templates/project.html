@@ -60,7 +60,7 @@ a{color:var(--accent)}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 <script>
-mermaid.initialize({startOnLoad:true,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'neutral'});
+mermaid.initialize({startOnLoad:true,suppressErrorRendering:true,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'neutral'});
 </script>
 </body>
 </html>

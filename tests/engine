@@ -64,6 +64,9 @@ const happy = { implement: (p, o) => done(+o.label.split(' ')[1]), fix: (p, o) =
   ok(!calls.some(c => c.opts.label === 'implement 1' || c.opts.label === 'implement 2'), 'resume: done tasks are skipped')
   ok(r.tasks.find(t => t.n === 1).status === 'done before this run', 'resume: skipped tasks are in the table')
   ok(calls.find(c => c.opts.label === 'implement 4').prompt.includes('Answer to your earlier question: use the v2 schema'), 'resume: the answer reaches the halted task')
+  seen = 0
+  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'review 2': () => { seen++; return seen === 1 ? { ...clean, findings: [finding] } : clean } }))
+  ok(calls.some(c => c.opts.label === 'fix 2.2') && r.tasks[1].deferred.some(d => d.includes('unfixed at the cap')), 'a re-review that omits the verdict does not close the finding', calls.filter(c => c.opts.label.startsWith('fix 2.')).map(c => c.opts.label).join(','))
   ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'review 2.0': { ...clean, findings: [{ ...finding, severity: 'minor' }] } }))
   ok(!calls.some(c => c.opts.label === 'fix 2.1') && r.tasks[1].deferred.some(d => d.startsWith('minor x.py:3')), 'minor findings are deferred, not fixed')
   ;({ result: r } = await run(baseArgs(), { ...happy, integrate: { status: 'conflict', merged: ['b--a'], conflicts: [{ file: 'x.py', resolution: 'could not' }], suite: 'fail', output: 'boom' } }))

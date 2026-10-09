@@ -45,7 +45,7 @@ done
 assert_eq 1 "$(grep -c 'Implement Task N of' skills/execute/SKILL.md 2>/dev/null)" "execute: one dispatch template"
 s=$(cat skills/ship/SKILL.md 2>/dev/null)
 [ -f skills/ship/SKILL.md ]; assert_eq 0 $? "ship present"
-for w in "merge or PR" PROJECT.html NOW.md BACKLOG.md "90 days" templates/project.html "git rm" "same commit" "gh pr create" "worktree remove"; do
+for w in "merge or PR" PROJECT.html NOW.md BACKLOG.md "90 days" templates/project.html "git rm" "same commit" "gh pr create" "worktree remove" "worktree prune"; do
   assert_contains "$s" "$w" "ship: mentions $w"
 done
 report

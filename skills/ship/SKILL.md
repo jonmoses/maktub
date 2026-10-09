@@ -47,7 +47,7 @@ One message with: what moves where (figure, table, constraints, deferred items);
 Merge:
 1. `git -C <repo> switch <default branch> && git merge --no-ff <branch> -m "Merge <branch>"`
 2. `git worktree remove $WS/wt/plan`, then `git worktree remove` each `$WS/wt/<track>`.
-3. `git branch -d <branch>` and each `<branch>--<track>`.
+3. `git worktree prune`, then `git branch -d <branch>` and each `<branch>--<track>`.
 4. `rm -rf $WS`.
 PR:
 1. `git push -u origin <branch>`

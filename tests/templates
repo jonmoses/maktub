@@ -26,6 +26,9 @@ for id in purpose architecture components talk pointers; do
   grep -q "<section id=\"$id\"" "$f" 2>/dev/null || { echo "$f: missing section $id"; fail=1; }
 done
 grep -q "$pin" "$f" 2>/dev/null || { echo "$f: Mermaid pin missing"; fail=1; }
+for f in templates/spec.html templates/project.html docs/PROJECT.html; do
+  grep -q 'suppressErrorRendering: *true' "$f" 2>/dev/null || { echo "$f: Mermaid error rendering not suppressed; an empty figure would draw a syntax error"; fail=1; }
+done
 for f in templates/plan.md templates/NOW.md templates/BACKLOG.md; do [ -f "$f" ] || { echo "missing: $f"; fail=1; }; done
 grep -q '^## Active' templates/NOW.md 2>/dev/null || { echo "templates/NOW.md: no Active section"; fail=1; }
 grep -q 'graph:start' templates/plan.md 2>/dev/null || { echo "templates/plan.md: no graph markers"; fail=1; }

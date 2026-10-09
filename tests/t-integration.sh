@@ -20,4 +20,7 @@ assert_contains "$r" "Stage" "README names the stages"
 assert_contains "$r" '```mermaid' "README has the architecture figure"
 assert_contains "$(cat docs/PROJECT.html)" '<section id="talk"' "PROJECT.html has every section of the template"
 assert_contains "$(cat /Users/jonmoses/.claude/CLAUDE.md 2>/dev/null)" "Development workflow: Maktub." "global CLAUDE.md paragraph"
+assert_eq "" "$(git ls-files | grep __pycache__)" "no bytecode is tracked"
+rm -rf scripts/__pycache__; python3 scripts/plan-lint "$plan" >/dev/null; python3 scripts/plan-graph "$TMP/plan.md" >/dev/null; python3 scripts/tracks "$plan" >/dev/null
+[ ! -d scripts/__pycache__ ]; assert_eq 0 $? "the scripts write no bytecode into the plugin"
 report

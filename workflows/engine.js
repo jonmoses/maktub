@@ -32,7 +32,7 @@ const revPrompt = (t, wt, base, hd, round) => lines(`Review Task ${t.n} of ${A.p
   `Findings file: ${A.workspace}/task-${t.n}-review-${round}.md`,
   round && `Re-review: a verdict for every finding in ${A.workspace}/task-${t.n}-review-${round - 1}.md; new findings only inside the range.`,
   "Return only the contract's return block.")
-const open = (prev, rv, seen = new Set()) => [...prev.filter(f => rv.verdicts.some(v => v.finding.includes(key(f)) && !v.addressed)),
+const open = (prev, rv, seen = new Set()) => [...prev.filter(f => !rv.verdicts.some(v => v.finding.includes(key(f)) && v.addressed)),
   ...rv.findings.filter(f => f.severity !== 'minor')].filter(f => !seen.has(key(f)) && seen.add(key(f)))
 async function adjudicate(tr, t, findings, cannot, phase, rec) {
   if (!findings.length && !cannot.length) return findings

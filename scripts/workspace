@@ -4,7 +4,8 @@ set -euo pipefail
 [ $# -eq 1 ] || { echo "usage: workspace PLAN" >&2; exit 2; }
 plan=$1
 [ -f "$plan" ] || { echo "no such plan: $plan" >&2; exit 2; }
-root=$(git -C "$(dirname "$plan")" rev-parse --show-toplevel)
+# The main checkout, from the plan itself or from any linked worktree of the repository.
+root=$(dirname "$(git -C "$(dirname "$plan")" rev-parse --path-format=absolute --git-common-dir)")
 ws="$root/.maktub/$(basename "$plan" .md)"
 mkdir -p "$ws"
 [ -f "$root/.maktub/.gitignore" ] || printf '*\n' > "$root/.maktub/.gitignore"
