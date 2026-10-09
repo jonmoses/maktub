@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/lib.sh"
+cd "$ROOT" || exit 2
+stage() { case $1 in brainstorm) echo 1;; plan) echo 2;; execute) echo 3;; ship) echo 4;; esac; }
+for d in skills/*/; do
+  s=$(basename "$d"); f=$d/SKILL.md; body=$(cat "$f" 2>/dev/null)
+  [ -f "$f" ]; assert_eq 0 $? "$s: SKILL.md exists"
+  assert_eq "---" "$(head -1 "$f" 2>/dev/null)" "$s: frontmatter opens"
+  assert_contains "$(sed -n '2,6p' "$f" 2>/dev/null)" "name: $s" "$s: name matches the directory"
+  assert_contains "$(sed -n '2,6p' "$f" 2>/dev/null)" "description: " "$s: has a description"
+  assert_not_contains "$body" "<style" "$s: no CSS"
+  assert_not_contains "$body" "{--" "$s: no CSS variables"
+  assert_not_contains "$body" "hooks.json" "$s: no hooks"
+  k=$(stage "$s")
+  if [ -n "$k" ]; then
+    assert_contains "$body" "Stage $k of 4" "$s: opens with its stage"
+    assert_contains "$body" "Gate" "$s: has a gate"
+  fi
+done
+for s in brainstorm debug; do [ -f "skills/$s/SKILL.md" ]; assert_eq 0 $? "$s present"; done
+b=$(cat skills/brainstorm/SKILL.md 2>/dev/null)
+assert_contains "$b" "spike" "brainstorm: spike path"
+assert_contains "$b" "bounded" "brainstorm: bounded path"
+assert_contains "$b" "architectural" "brainstorm: architectural path"
+assert_contains "$b" "scripts/new-spec" "brainstorm: starts the spec from the template"
+assert_contains "$b" "open-questions" "brainstorm: checks open questions before approval"
+assert_contains "$b" "maktub:plan" "brainstorm: hands to plan"
+d=$(cat skills/debug/SKILL.md 2>/dev/null)
+assert_contains "$d" "failing test" "debug: fix with a failing test first"
+assert_contains "$d" "hypothesis" "debug: one hypothesis"
+report
