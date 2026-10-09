@@ -11,7 +11,7 @@ awk -v n="$n" '
            if (!fence) fence = k
            else if (k >= fence && $0 ~ /^`+[ \t]*$/) fence = 0 }
   !fence && /^## / { intask = ($0 ~ ("^## Task " n ":")) }
-  intask { print }
+  intask { if ($0 ~ /^[ \t]*$/) blanks = blanks $0 "\n"; else { printf "%s", blanks; blanks = ""; print } }
 ' "$plan" > "$out"
 [ -s "$out" ] || { rm -f "$out"; echo "task $n not found in $plan" >&2; exit 3; }
 printf '%s\n' "$out"

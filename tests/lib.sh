@@ -1,7 +1,7 @@
 # Sourced by every tests/t-*.sh. Bash only.
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 FIX=$ROOT/tests/fixtures
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/maktub-test.XXXXXX")
+TMP=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/maktub-test.XXXXXX")" && pwd -P)
 trap 'rm -rf "$TMP"' EXIT
 _pass=0 _fail=0
 assert_eq() { if [ "$1" = "$2" ]; then _pass=$((_pass + 1)); else _fail=$((_fail + 1)); echo "FAIL $3: expected [$1] got [$2]"; fi; }
