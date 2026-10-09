@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Extract one task's text from a plan into a file the implementer reads itself.
+set -euo pipefail
+[ $# -ge 2 ] && [ $# -le 3 ] || { echo "usage: task-brief PLAN N [OUT]" >&2; exit 2; }
+plan=$1 n=$2
+[ -f "$plan" ] || { echo "no such plan: $plan" >&2; exit 2; }
+if [ $# -eq 3 ]; then out=$3
+else out="$("${BASH:-bash}" "$(cd "$(dirname "$0")" && pwd)/workspace" "$plan")/task-$n-brief.md"; fi
+awk -v n="$n" '
+  /^```/ { match($0, /^`+/); k = RLENGTH
+           if (!fence) fence = k
+           else if (k >= fence && $0 ~ /^`+[ \t]*$/) fence = 0 }
+  !fence && /^## / { intask = ($0 ~ ("^## Task " n ":")) }
+  intask { print }
+' "$plan" > "$out"
+[ -s "$out" ] || { rm -f "$out"; echo "task $n not found in $plan" >&2; exit 3; }
+printf '%s\n' "$out"

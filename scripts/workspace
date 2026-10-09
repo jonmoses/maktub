@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Print the plan's git-ignored workspace directory, creating it.
+set -euo pipefail
+[ $# -eq 1 ] || { echo "usage: workspace PLAN" >&2; exit 2; }
+plan=$1
+[ -f "$plan" ] || { echo "no such plan: $plan" >&2; exit 2; }
+root=$(git -C "$(dirname "$plan")" rev-parse --show-toplevel)
+ws="$root/.maktub/$(basename "$plan" .md)"
+mkdir -p "$ws"
+[ -f "$root/.maktub/.gitignore" ] || printf '*\n' > "$root/.maktub/.gitignore"
+printf '%s\n' "$ws"
