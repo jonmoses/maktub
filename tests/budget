@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Line budgets from the spec's components table; byte budget from constraint 1.
+cd "$(dirname "$0")/.." || exit 2
+fail=0
+check() {
+  if [ ! -f "$1" ]; then echo "missing: $1"; return; fi
+  local n; n=$(wc -l < "$1" | tr -d ' ')
+  if [ "$n" -gt "$2" ]; then echo "over budget: $1 has $n lines, budget $2"; fail=1; else echo "ok: $1 $n/$2 lines"; fi
+}
+check skills/brainstorm/SKILL.md 120
+check skills/plan/SKILL.md 100
+check skills/execute/SKILL.md 150
+check skills/ship/SKILL.md 80
+check skills/debug/SKILL.md 40
+check contracts/implementer.md 60
+check contracts/reviewer.md 60
+check contracts/adjudicator.md 40
+check contracts/integrator.md 40
+check workflows/engine.js 120
+total=$(cat skills/*/SKILL.md contracts/*.md 2>/dev/null | wc -c | tr -d ' ')
+if [ "$total" -gt 40000 ]; then echo "over budget: skills and contracts total $total bytes, limit 40000"; fail=1; else echo "ok: skills and contracts total $total bytes, limit 40000"; fi
+if [ -e hooks/hooks.json ]; then echo "hooks/hooks.json exists; the plugin ships no hooks"; fail=1; fi
+exit $fail

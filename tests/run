@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs every test file. Exit 1 if any fails.
+cd "$(dirname "$0")/.." || exit 2
+status=0
+for t in tests/t-*.sh tests/budget tests/templates tests/engine; do
+  [ -e "$t" ] || continue
+  if [ "$t" = tests/engine ] && ! command -v node >/dev/null; then echo "skip: $t (no node)"; continue; fi
+  "./$t" || status=1
+done
+[ $status -eq 0 ] && echo "all test files passed" || echo "some test files failed"
+exit $status

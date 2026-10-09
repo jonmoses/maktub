@@ -1,0 +1,7 @@
+{
+  "name": "maktub",
+  "description": "Spec-to-ship workflow: brainstorm to an HTML spec with diagrams, plan with parallel tracks, execute with fresh agents and independent reviews, ship with current docs.",
+  "version": "0.1.0",
+  "author": { "name": "Jon Moses", "email": "jon.moses2000@gmail.com" },
+  "skills": "./skills/"
+}
