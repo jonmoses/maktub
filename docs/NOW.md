@@ -3,11 +3,15 @@
 ## Active
 | Spec or plan | Stage | Branch | Since |
 |---|---|---|---|
-| docs/plans/2026-10-08-maktub-v1.md | planned | main | 2026-10-08 |
+| docs/plans/2026-10-08-maktub-v1.md | review | maktub-v1 | 2026-10-08 |
 
 ## Waiting to deploy
 Nothing.
 
 ## Next
-- Review the plan, then execute it in this session: the engine cannot run itself before it exists.
-- Engine B's four checks from spec section 8 run on the first real plan and are recorded here until they pass.
+- Engine B checks from spec section 8, on the first real plan:
+  - [ ] A run completes end to end.
+  - [ ] Every task appears in the returned table with its commits.
+  - [ ] A forced BLOCKED halts one track while the other finishes.
+  - [ ] A resume with resumeFromRunId replays the unchanged prefix from the journal.
+- Disable superpowers after the first full Maktub cycle on a real project.
