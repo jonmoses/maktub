@@ -1,4 +1,4 @@
 # Backlog
 
-- 2026-10-08 · Trim installed plugins and MCP servers per project · why: a fresh subagent pays about 41k tokens at startup for skill and tool catalogs it never uses · from: maktub-design
+- 2026-10-08 · Done 2026-10-08: Vercel and Cloudflare plugins off at user scope, on locally in FunSkills, hanbusiness (Vercel) and OGGO, Flipped (Cloudflare); Render MCP moved from the home directory to JadeMine. Startup fell from about 38.5k to about 24k tokens in this repo; the remaining 21.7k is Claude Code's own prompt and cannot be cut by settings. Still open: turn superpowers off at user scope after Maktub's first full cycle (about 1.2k more) · why: a fresh subagent pays for skill and tool catalogs it never uses · from: maktub-design
 - 2026-10-08 · When a project is next touched, delete its shipped specs and plans under docs/superpowers and split its roadmap into PROJECT.html, NOW.md and BACKLOG.md; OGGO first · why: the lifecycle only applies going forward · from: maktub-design
