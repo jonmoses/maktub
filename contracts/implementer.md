@@ -32,12 +32,12 @@ Write the report file at the path named in the dispatch before returning. Markdo
 - Files touched
 
 ## Status
-- `DONE`: tests pass, nothing to flag.
-- `DONE_WITH_CONCERNS`: tests pass; list the concerns.
-- `BLOCKED`: the brief cannot be carried out as written (a contradiction with the tree, a missing dependency). Set `question`.
-- `NEEDS_CONTEXT`: a decision only the user can make. Set `question`.
+- "DONE": tests pass, nothing to flag.
+- "DONE_WITH_CONCERNS": tests pass; list the concerns.
+- "BLOCKED": the brief cannot be carried out as written (a contradiction with the tree, a missing dependency). Set `question`.
+- "NEEDS_CONTEXT": a decision only the user can make. Set `question`.
 
-On `BLOCKED` or `NEEDS_CONTEXT`: stop, commit nothing further, write the report, return.
+On "BLOCKED" or "NEEDS_CONTEXT": stop, commit nothing further, write the report, return.
 
 ## Return
 Return the JSON block below and nothing else.
