@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="spec-status" content="draft">
+<meta name="spec-date" content="{{DATE}}">
+<style>
+:root{--bg:#fff;--fg:#1b1b1b;--muted:#6b6b6b;--line:#d9d9d9;--accent:#1f7a4d;--code:#f4f4f4}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#e8e8e8;--muted:#9a9a9a;--line:#333;--accent:#5fc08c;--code:#1d1d1d}}
+body{margin:0;padding:1rem;font:16px/1.55 system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--bg)}
+main{max-width:64rem;margin:0 auto}
+header{border-bottom:1px solid var(--line);margin-bottom:1.5rem;padding-bottom:.75rem}
+h1{font-size:1.8rem;margin:.2rem 0}h2{font-size:1.3rem;margin:2.2rem 0 .6rem;padding-top:.4rem;border-top:1px solid var(--line)}h3{font-size:1.05rem;margin:1.4rem 0 .4rem}
+.meta{color:var(--muted);font-size:.9rem}
+nav{font-size:.9rem;color:var(--muted)}nav a{margin-right:.8rem;color:var(--accent);text-decoration:none}
+table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.93rem}th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:var(--code)}
+pre{background:var(--code);padding:.75rem;overflow-x:auto;font-size:.86rem;line-height:1.4}code{font-size:.9em}
+pre.mermaid{background:transparent;padding:0}
+figure{margin:1.2rem 0}figcaption{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+ol li,ul li{margin:.25rem 0}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>{{TITLE}}</h1>
+<p class="meta">Design spec · {{DATE}} · status: draft</p>
+<nav id="toc"></nav>
+</header>
+
+<section id="goal">
+<h2>1. Goal</h2>
+<!-- what is being built, for whom, and the measurable success criteria as a table -->
+</section>
+
+<section id="context">
+<h2>2. Context</h2>
+<!-- what exists today, what prompted this, and what the design must fit into -->
+</section>
+
+<section id="architecture">
+<h2>3. Architecture</h2>
+<figure>
+<pre class="mermaid">
+</pre>
+<figcaption>Figure 1. </figcaption>
+</figure>
+<!-- the parts, their boundaries, and the principle that decides where things live -->
+</section>
+
+<section id="data-flow">
+<h2>4. Data flow</h2>
+<!-- how a request moves through the parts, with a sequence or flow diagram per path that matters -->
+</section>
+
+<section id="components">
+<h2>5. Components</h2>
+<!-- one row per component: name, responsibility, size or budget, depends on -->
+</section>
+
+<section id="interfaces">
+<h2>6. Interfaces</h2>
+<!-- exact names, signatures, file formats and return shapes that the plan will copy verbatim -->
+</section>
+
+<section id="constraints">
+<h2>7. Constraints</h2>
+<!-- numbered list, one line each, with exact values; the plan copies this list verbatim -->
+</section>
+
+<section id="testing">
+<h2>8. Testing</h2>
+<!-- what proves each component works, and the checks that run on the first real use -->
+</section>
+
+<section id="out-of-scope">
+<h2>9. Out of scope</h2>
+<!-- what this design deliberately does not do, so the plan does not drift into it -->
+</section>
+
+<section id="open-questions">
+<h2>10. Open questions</h2>
+<!-- questions the owner must answer before the spec is approved; "None." when there are none -->
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'neutral'});
+document.getElementById('toc').innerHTML=[...document.querySelectorAll('section[id]')].map(s=>'<a href="#'+s.id+'">'+s.querySelector('h2').textContent.replace(/^\d+\.\s*/,'')+'</a>').join('');
+</script>
+</body>
+</html>
