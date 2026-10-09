@@ -57,7 +57,7 @@ Fix inline.
 Rewrite docs/NOW.md: the spec's row becomes the plan's row, stage `planned`. Commit the plan and NOW.md.
 
 ## 9. Gate
-One message with:
+Run `$P/scripts/show <plan>`: the plan opens rendered beside the conversation. Then one message with:
 - The plan path and `plan-lint: clean`.
 - The Tracks table and the task count.
 - Agent estimate: about 2.5 × tasks + 4.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start a spec from the template: docs/specs/<date>-<slug>.html, then open it.
+# Start a spec from the template: docs/specs/<date>-<slug>.html, then show it beside the conversation.
 set -euo pipefail
 [ $# -ge 1 ] && [ $# -le 2 ] || { echo "usage: new-spec SLUG [DOCS_DIR]" >&2; exit 2; }
 slug=$1 docs=${2:-docs}
@@ -10,5 +10,4 @@ out="$docs/specs/$date-$slug.html"
 [ ! -e "$out" ] || { echo "$out exists" >&2; exit 1; }
 mkdir -p "$docs/specs"
 sed -e "s/{{TITLE}}/${slug//-/ }/g" -e "s/{{DATE}}/$date/g" "$tpl" > "$out"
-printf '%s\n' "$out"
-if [ -z "${MAKTUB_NO_OPEN:-}" ] && command -v open >/dev/null; then open "$out"; fi
+"$(dirname "$0")/show" "$out"

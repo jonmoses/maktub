@@ -4,7 +4,7 @@ A Claude Code plugin that takes an idea through design, plan, execution and ship
 
 ## The four stages
 
-- **Stage 1, `maktub:brainstorm`**: classifies the work (spike, bounded, architectural), designs it in dialogue, and produces an approved HTML spec at `docs/specs/<date>-<slug>.html`.
+- **Stage 1, `maktub:brainstorm`**: classifies the work (spike, bounded, architectural) on its own, asks only the questions that matter, and designs on pages shown beside the conversation, ending in an approved HTML spec at `docs/specs/<date>-<slug>.html`.
 - **Stage 2, `maktub:plan`**: turns the spec into a linted markdown plan at `docs/plans/<date>-<slug>.md` with tracks, exact interfaces and a generated task graph.
 - **Stage 3, `maktub:execute`**: runs the plan with a fresh implementer and an independent reviewer per task, a three-round fix cap, and a whole-branch review. Engine B is a Workflow script that runs tracks concurrently; Engine A is a sequential loop in the session.
 - **Stage 4, `maktub:ship`**: moves the durable parts of the spec into `docs/PROJECT.html`, rewrites `docs/NOW.md` and `docs/BACKLOG.md`, deletes the spec and plan in the same commit, then merges or opens a PR.
@@ -15,10 +15,9 @@ A Claude Code plugin that takes an idea through design, plan, execution and ship
 
 | Stage | Presented | Default |
 |---|---|---|
-| brainstorm, start | The classification (spike, bounded, architectural) and what that path produces. | The heavier path when in doubt. |
-| brainstorm, each design section | The section and "does this look right?" | none; waits |
-| brainstorm, spec written | The spec open in the browser, its path, "approve, or what to change?" | none; waits |
-| plan, written | Plan path, lint result, tracks table, task count, agent count estimate, engine choice. | Engine B; A when three or fewer tasks or no Workflow tool. |
+| brainstorm, approaches | The approaches page open beside the conversation, "A, B, or C?" | The recommended one. |
+| brainstorm, spec written | The spec open beside the conversation, its path, "approve, or what to change?" | none; waits |
+| plan, written | The plan rendered beside the conversation, lint result, tracks table, task count, agent count estimate, engine choice. | Engine B; A when three or fewer tasks or no Workflow tool. |
 | execute, before launch | Branch name, worktrees to create, model tiers, "proceed?" | Tiers from the project agent. |
 | execute, halt | The halted track, task and the exact question. Other tracks' status. | none; waits, then resumes |
 | execute, done | Status table, deferred findings, final review verdict, "ship?" | Ship. |
@@ -76,6 +75,10 @@ it classifies the work and leads to maktub:plan, maktub:execute and maktub:ship,
 presents the next decision. For bugs use maktub:debug. docs/NOW.md in a project says what is in
 flight; read it before starting work there.
 ```
+
+## Pages beside the conversation
+
+Everything the user reviews is a page, never a wall of chat: `scripts/show FILE` opens an HTML file, or a markdown file rendered through `templates/view.html`, in a [terminal-browser](https://github.com/zenbu-labs/terminal-browser) pane split beside the conversation, and reloads it when it is already open. Rendered markdown lands in the repo's git-ignored `.maktub/view/`. Without terminal-browser it falls back to `open`; `MAKTUB_NO_OPEN=1` only prints the path.
 
 ## Cost
 

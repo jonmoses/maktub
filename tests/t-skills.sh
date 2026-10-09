@@ -25,6 +25,9 @@ assert_contains "$b" "architectural" "brainstorm: architectural path"
 assert_contains "$b" "scripts/new-spec" "brainstorm: starts the spec from the template"
 assert_contains "$b" "open-questions" "brainstorm: checks open questions before approval"
 assert_contains "$b" "maktub:plan" "brainstorm: hands to plan"
+assert_not_contains "$b" "Agree?" "brainstorm: never asks the user to confirm the class"
+assert_not_contains "$b" "design in chat" "brainstorm: designs are pages, not chat"
+assert_contains "$b" "scripts/show" "brainstorm: shows pages beside the conversation"
 d=$(cat skills/debug/SKILL.md 2>/dev/null)
 assert_contains "$d" "failing test" "debug: fix with a failing test first"
 assert_contains "$d" "hypothesis" "debug: one hypothesis"
@@ -37,6 +40,7 @@ assert_contains "$p" "foundation" "plan: track rules"
 assert_contains "$p" "Review focus" "plan: review focus section"
 assert_contains "$p" "Engine B" "plan: engine choice"
 assert_contains "$p" "maktub:execute" "plan: hands to execute"
+assert_contains "$p" "scripts/show" "plan: shows the plan beside the conversation"
 x=$(cat skills/execute/SKILL.md 2>/dev/null)
 [ -f skills/execute/SKILL.md ]; assert_eq 0 $? "execute present"
 for w in scripts/plan-lint scripts/workspace scripts/task-brief scripts/tracks scripts/review-package workflows/engine.js contracts/implementer.md contracts/reviewer.md contracts/adjudicator.md progress.md constraints.md resumeFromRunId "Engine A" "Engine B" "Contract: " "Return only the contract's status block." fixCap maktub:ship; do

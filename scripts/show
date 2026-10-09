@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Show a page beside the conversation. HTML opens as is; markdown is rendered first.
+# Prints the absolute path of the page. MAKTUB_NO_OPEN=1 prints without opening.
+set -euo pipefail
+[ $# -eq 1 ] || { echo "usage: show FILE" >&2; exit 2; }
+f=$1
+[ -f "$f" ] || { echo "no such file: $f" >&2; exit 2; }
+here=$(cd "$(dirname "$0")/.." && pwd)
+case $f in
+  *.md)
+    dir=$(cd "$(dirname "$f")" && pwd -P)
+    root=$(dirname "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)") || root=$dir
+    [ -n "$root" ] && [ "$root" != . ] || root=$dir
+    mkdir -p "$root/.maktub/view"
+    [ -f "$root/.maktub/.gitignore" ] || printf '*\n' > "$root/.maktub/.gitignore"
+    out="$root/.maktub/view/$(basename "$f" .md).html"
+    python3 - "$f" "$here/templates/view.html" "$out" <<'PY'
+import html, sys
+src, tpl, out = sys.argv[1:4]
+md = open(src, encoding='utf-8').read()
+title = next((l[2:].strip() for l in md.splitlines() if l.startswith('# ')), None) or src.rsplit('/', 1)[-1][:-3]
+page = open(tpl, encoding='utf-8').read().replace('{{TITLE}}', html.escape(title)).replace('{{SOURCE}}', html.escape(md))
+open(out, 'w', encoding='utf-8').write(page)
+PY
+    ;;
+  *) out=$f ;;
+esac
+abs="$(cd "$(dirname "$out")" && pwd -P)/$(basename "$out")"
+printf '%s\n' "$abs"
+[ -z "${MAKTUB_NO_OPEN:-}" ] || exit 0
+if command -v terminal-browser >/dev/null; then
+  # Reload the tab that already shows this page; otherwise open it in a split beside the conversation.
+  sel=$(terminal-browser ls --json 2>/dev/null | python3 -c '
+import json, sys, urllib.parse
+want = "file://" + sys.argv[1]
+for b in json.load(sys.stdin).get("browsers", []):
+    for t in b.get("tabs", []):
+        if urllib.parse.unquote(t.get("url", "")) == want:
+            print("--browser", b["key"], "--tab", t["id"]); sys.exit()
+' "$abs" || true)
+  if [ -n "$sel" ]; then
+    # shellcheck disable=SC2086
+    terminal-browser action $sel --follow -- reload >/dev/null 2>&1 && terminal-browser action done >/dev/null 2>&1 || true
+  else
+    terminal-browser new-tab "$abs" >/dev/null 2>&1 || true
+  fi
+elif command -v open >/dev/null; then open "$abs"; fi
