@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Start a spec from the template: docs/specs/<date>-<slug>.html, then open it.
+set -euo pipefail
+[ $# -ge 1 ] && [ $# -le 2 ] || { echo "usage: new-spec SLUG [DOCS_DIR]" >&2; exit 2; }
+slug=$1 docs=${2:-docs}
+case $slug in ''|*[!a-z0-9-]*) echo "slug: lowercase letters, digits and hyphens only" >&2; exit 2;; esac
+tpl="$(cd "$(dirname "$0")/.." && pwd)/templates/spec.html"
+date=$(date +%F)
+out="$docs/specs/$date-$slug.html"
+[ ! -e "$out" ] || { echo "$out exists" >&2; exit 1; }
+mkdir -p "$docs/specs"
+sed -e "s/{{TITLE}}/${slug//-/ }/g" -e "s/{{DATE}}/$date/g" "$tpl" > "$out"
+printf '%s\n' "$out"
+if [ -z "${MAKTUB_NO_OPEN:-}" ] && command -v open >/dev/null; then open "$out"; fi
