@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# One file with the commits, stat and full diff of BASE..HEAD for a reviewer.
+set -euo pipefail
+[ $# -ge 3 ] && [ $# -le 4 ] || { echo "usage: review-package PLAN BASE HEAD [OUT]" >&2; exit 2; }
+plan=$1 base=$2 head=$3
+[ -f "$plan" ] || { echo "no such plan: $plan" >&2; exit 2; }
+git rev-parse --git-dir >/dev/null 2>&1 || { echo "not inside a git repository" >&2; exit 2; }
+b=$(git rev-parse --verify -q "$base^{commit}") || { echo "BASE $base is not a commit" >&2; exit 2; }
+h=$(git rev-parse --verify -q "$head^{commit}") || { echo "HEAD $head is not a commit" >&2; exit 2; }
+[ "$b" != "$h" ] || { echo "empty range: $base and $head are the same commit" >&2; exit 3; }
+git merge-base --is-ancestor "$b" "$h" || { echo "$head is not a descendant of $base" >&2; exit 3; }
+if [ $# -eq 4 ]; then out=$4
+else out="$("${BASH:-bash}" "$(cd "$(dirname "$0")" && pwd)/workspace" "$plan")/review-${b:0:7}..${h:0:7}.diff"; fi
+{
+  echo "# commits ${b:0:7}..${h:0:7}"; git log --oneline "$b..$h"; echo
+  echo "# stat"; git diff --stat "$b..$h"; echo
+  echo "# diff"; git diff -U10 "$b..$h"
+} > "$out"
+printf '%s\n' "$out"
