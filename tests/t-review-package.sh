@@ -19,7 +19,7 @@ assert_eq "$TMP/p.diff" "$out" "explicit output path"
 bash "$ROOT/scripts/review-package" valid.md "$head" "$head" 2>/dev/null; assert_eq 3 $? "empty range exits 3"
 g switch -q -c other "$base"; echo o > o.txt; g add o.txt; g commit -q -m "other"
 bash "$ROOT/scripts/review-package" valid.md "$head" HEAD 2>/dev/null; assert_eq 3 $? "non-descendant exits 3"
-bash "$ROOT/scripts/review-package" valid.md "$base" HEAD "$TMP/x.diff" 2>/dev/null
+bash "$ROOT/scripts/review-package" valid.md "$base" HEAD "$TMP/x.diff" >/dev/null 2>&1
 bash "$ROOT/scripts/review-package" valid.md HEAD "$base" "$TMP/none.diff" 2>/dev/null; assert_eq 3 $? "reversed range exits 3"
 [ ! -e "$TMP/none.diff" ]; assert_eq 0 $? "nothing written on failure"
 bash "$ROOT/scripts/review-package" valid.md nope HEAD 2>/dev/null; assert_eq 2 $? "bad ref exits 2"

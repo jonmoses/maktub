@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/lib.sh"
+r=$(make_repo)
+out=$(python3 "$ROOT/scripts/tracks" "$r/valid.md"); st=$?
+assert_eq 0 "$st" "exit 0"
+summary=$(printf '%s' "$out" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+for t in d["tracks"]: print(t["name"], t["kind"], t["tasks"], t["branch"], t["worktree"])')
+assert_contains "$summary" "foundation foundation [1] fixture-valid $r" "foundation row"
+assert_contains "$summary" "a parallel [2, 3] fixture-valid--a $r/.maktub/valid/wt/a" "parallel row a"
+assert_contains "$summary" "b parallel [4] fixture-valid--b $r/.maktub/valid/wt/b" "parallel row b"
+assert_contains "$summary" "integration integration [5] fixture-valid $r" "integration row"
+assert_eq "" "$(git -C "$r" branch --list 'fixture-valid--*')" "no branches without --create"
+created=$(python3 "$ROOT/scripts/tracks" "$r/valid.md" --create); st=$?
+assert_eq 0 "$st" "--create exits 0"
+assert_eq "$out" "$created" "--create prints the same JSON"
+assert_eq 2 "$(git -C "$r" branch --list 'fixture-valid--*' | wc -l | tr -d ' ')" "two branches created"
+assert_eq "fixture-valid--a" "$(git -C "$r/.maktub/valid/wt/a" branch --show-current)" "worktree a on its branch"
+assert_eq "$(git -C "$r" rev-parse HEAD)" "$(git -C "$r/.maktub/valid/wt/b" rev-parse HEAD)" "worktree b starts at HEAD"
+again=$(python3 "$ROOT/scripts/tracks" "$r/valid.md" --create 2>&1); st=$?
+assert_eq 0 "$st" "second --create exits 0"
+assert_eq "$out" "$again" "second --create is silent and identical"
+git -C "$r" worktree remove --force "$r/.maktub/valid/wt/b" && mkdir "$r/.maktub/valid/wt/b"
+err=$(python3 "$ROOT/scripts/tracks" "$r/valid.md" --create 2>&1 >/dev/null); st=$?
+assert_eq 1 "$st" "unregistered worktree directory exits 1"
+assert_contains "$err" "$r/.maktub/valid/wt/b" "error names the path"
+sed -i '' '/^\*\*Branch:\*\*/d' "$r/valid.md"
+python3 "$ROOT/scripts/tracks" "$r/valid.md" 2>/dev/null; assert_eq 1 $? "no Branch line exits 1"
+python3 "$ROOT/scripts/tracks" 2>/dev/null; assert_eq 2 $? "usage exits 2"
+report
