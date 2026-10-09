@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>devflow design</title>
-<meta name="spec-status" content="draft">
+<title>Maktub design</title>
+<meta name="spec-status" content="approved">
 <meta name="spec-date" content="2026-10-08">
 <style>
 :root{--bg:#fff;--fg:#1b1b1b;--muted:#6b6b6b;--line:#d9d9d9;--accent:#1f7a4d;--code:#f4f4f4}
@@ -26,7 +26,7 @@ a{color:var(--accent)}
 <body>
 <main>
 <header>
-<h1>devflow: a lean spec-to-ship workflow for Claude Code</h1>
+<h1>maktub: a lean spec-to-ship workflow for Claude Code</h1>
 <p class="meta">Design spec · 2026-10-08 · status: draft · replaces the superpowers planning and execution skills</p>
 <nav id="toc"></nav>
 </header>
@@ -56,7 +56,7 @@ a{color:var(--accent)}
 <ul>
 <li><strong>Superpowers 6.4.1</strong> is installed as a plugin. Its subagent-driven-development skill forbids parallel implementers because every implementer shares one tree and one branch. Its quality comes from fresh contexts per task, a reviewer per task, a final branch review and TDD. Its cost comes from skill prose and from prompt templates re-composed on every dispatch.</li>
 <li><strong>18 projects</strong> carry a docs/superpowers corpus of finished specs and plans. OGGO's ROADMAP.md already states "specs and plans are working documents; git history is the archive" but nothing enforces it.</li>
-<li><strong>Project agents</strong> in ~/.claude/agents (oggo-dev, flipped-dev, api-dev, ipad-dev, platform-dev) pin a model, an effort and ground rules per repo. devflow dispatches through them and adds no agents of its own.</li>
+<li><strong>Project agents</strong> in ~/.claude/agents (oggo-dev, flipped-dev, api-dev, ipad-dev, platform-dev) pin a model, an effort and ground rules per repo. Maktub dispatches through them and adds no agents of its own.</li>
 <li><strong>Claude Code capabilities used:</strong> plugins with skills and scripts resolved from the plugin root; the Agent tool with a subagent type and an explicit model; the Workflow tool, which runs a JavaScript orchestration script in the background with agents as function calls, structured output by schema, arguments, and resume from the first changed call; git worktrees.</li>
 <li><strong>Measured:</strong> a fresh subagent pays about 41,000 tokens at startup for the skills catalog and plugin tool lists before reading its brief. That cost is outside this design; trimming plugins per project is the first backlog item.</li>
 </ul>
@@ -280,7 +280,7 @@ E10 a track in the table has no tasks, or a task names a track not in the table<
 
 <h3>6.3 Scripts</h3>
 <pre><code>scripts/workspace PLAN
-  prints &lt;repo&gt;/.devflow/&lt;plan-basename&gt;/   (creates it; .devflow/.gitignore ignores itself)
+  prints &lt;repo&gt;/.maktub/&lt;plan-basename&gt;/   (creates it; .maktub/.gitignore ignores itself)
 scripts/task-brief PLAN N [OUT]
   writes the text from "## Task N:" to the next "## Task" or EOF; prints &lt;ws&gt;/task-N-brief.md
 scripts/review-package PLAN BASE HEAD [OUT]
@@ -345,7 +345,7 @@ return
 <p>Model tiers follow the harness's ladder from cheapest to strongest. Defaults: implement uses the project agent's own model when agentType is set and models.implement is "agent"; review is one tier below implement; escalate is the strongest available. All three can be overridden at the launch gate. In engine B the reviewer agent runs scripts/review-package itself from the base and head the implementer returned.</p>
 
 <h3>6.7 Ledger</h3>
-<p><code>&lt;ws&gt;/progress.md</code>, first line <code># devflow ledger: &lt;plan path&gt;</code>, then one line per event: <code>Task N: started|complete|minor (deferred): ...|ruling: what; why; cost if wrong|halted: question</code>. Engine A appends as it goes and resumes from it after compaction. Engine B's journal is the record during a run; the execute skill writes the returned table to the ledger when the run returns or halts.</p>
+<p><code>&lt;ws&gt;/progress.md</code>, first line <code># maktub ledger: &lt;plan path&gt;</code>, then one line per event: <code>Task N: started|complete|minor (deferred): ...|ruling: what; why; cost if wrong|halted: question</code>. Engine A appends as it goes and resumes from it after compaction. Engine B's journal is the record during a run; the execute skill writes the returned table to the ledger when the run returns or halts.</p>
 
 <h3>6.8 Project documents</h3>
 <pre><code>docs/PROJECT.html   sections: purpose, architecture (figure), components (table), how the pieces talk, pointers
@@ -358,9 +358,9 @@ docs/BACKLOG.md     one line per item:  - YYYY-MM-DD · what · why: ... · from
 docs/specs/, docs/plans/   only work in flight</code></pre>
 
 <h3>6.9 Global CLAUDE.md paragraph</h3>
-<pre><code>Development workflow: devflow. When I want to build or change something, use devflow:brainstorm;
-it classifies the work and leads to devflow:plan, devflow:execute and devflow:ship, each of which
-presents the next decision. For bugs use devflow:debug. docs/NOW.md in a project says what is in
+<pre><code>Development workflow: Maktub. When I want to build or change something, use maktub:brainstorm;
+it classifies the work and leads to maktub:plan, maktub:execute and maktub:ship, each of which
+presents the next decision. For bugs use maktub:debug. docs/NOW.md in a project says what is in
 flight; read it before starting work there.</code></pre>
 </section>
 
