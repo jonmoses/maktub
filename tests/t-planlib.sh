@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/lib.sh"
+cd "$ROOT" || exit 2
+out=$(python3 - "$FIX" "$TMP" <<'EOF'
+import sys; sys.path.insert(0, 'scripts')
+import planlib as pl
+fix, tmp = sys.argv[1], sys.argv[2]
+p = pl.parse(f'{fix}/valid.md')
+print('tasks', [t.n for t in p.tasks])
+print('tracks', [(tr.name, tr.tasks) for tr in p.tracks])
+print('spec', p.spec, 'branch', p.branch, 'graph', p.has_graph)
+t1, t2, t5 = p.tasks[0], p.tasks[1], p.tasks[4]
+print('t1', t1.track, t1.depends, t1.files, t1.produces, t1.consumes, sorted(t1.present))
+print('t2', t2.track, t2.depends, t2.consumes)
+print('t5', t5.track, t5.depends)
+print('decoy', 'decoy' in p.prose)
+print('many', len(pl.parse(f'{fix}/many.md').tasks))
+crlf = f'{tmp}/crlf.md'
+open(crlf, 'w', newline='').write(open(f'{fix}/valid.md').read().replace('\n', '\r\n'))
+c = pl.parse(crlf)
+print('crlf', len(c.tasks), c.tasks[0].track, c.tasks[0].depends, c.branch)
+print('kind', pl.kind('foundation'), pl.kind('a'), pl.kind('integration'))
+print('ident', pl.ident('parse(path) -> Plan'), pl.ident('scripts/workspace PLAN'), pl.ident('Row'))
+print('overlap', pl.files_overlap('src/x/', 'src/x/a.py'), pl.files_overlap('src/x.py:10-20', 'src/x.py'), pl.files_overlap('src/x', 'src/xy'))
+print('root', pl.repo_root(f'{fix}/valid.md') == sys.argv[1].rsplit('/tests/', 1)[0])
+EOF
+)
+assert_contains "$out" "tasks [1, 2, 3, 4, 5]" "five tasks, decoy heading in a fence ignored"
+assert_contains "$out" "tracks [('foundation', [1]), ('a', [2, 3]), ('b', [4]), ('integration', [5])]" "tracks table"
+assert_contains "$out" "spec tests/fixtures/spec-approved.html branch fixture-valid graph True" "header fields and graph markers"
+assert_contains "$out" "t1 foundation [] ['src/core.py', 'tests/test_core.py'] ['parse(text) -> list[Row]', 'Row', 'name', 'value'] [] ['Depends on', 'Files', 'Interfaces', 'Track']" "task 1 fields"
+assert_contains "$out" "t2 a [1] ['parse', 'Row']" "task 2 depends and consumes"
+assert_contains "$out" "t5 integration [3, 4]" "task 5 depends on two tasks"
+assert_contains "$out" "decoy False" "text inside a nested fence is not prose"
+assert_contains "$out" "many 11" "eleven tasks parsed"
+assert_contains "$out" "crlf 5 foundation [] fixture-valid" "CRLF plan parses the same"
+assert_contains "$out" "kind foundation parallel integration" "kind"
+assert_contains "$out" "ident parse scripts/workspace Row" "ident"
+assert_contains "$out" "overlap True True False" "files_overlap"
+assert_contains "$out" "root True" "repo_root is the git toplevel"
+report
