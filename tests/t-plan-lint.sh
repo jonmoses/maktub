@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/lib.sh"
+cd "$ROOT" || exit 2
+lint() { python3 scripts/plan-lint "$@" 2>&1; }
+out=$(lint "$FIX/valid.md"); st=$?
+assert_eq 0 "$st" "valid plan exits 0"
+assert_eq "" "$out" "valid plan prints nothing"
+out=$(lint "$FIX/e4.md"); assert_eq 1 $? "e4 exits 1"
+assert_contains "$out" "E4 task 2: src/shared.py is also touched by Task 4 in track b" "E4 names both tasks"
+out=$(lint "$FIX/e5.md"); assert_eq 1 $? "e5 exits 1"
+assert_contains "$out" "E5 task 4: depends on Task 2 in track a" "E5"
+out=$(lint "$FIX/e6.md"); assert_eq 1 $? "e6 exits 1"
+assert_contains "$out" "E6 task 2: consumes missing_fn, which no earlier task produces" "E6"
+assert_not_contains "$out" "E6 task 2: consumes parse" "E6 does not fire for a produced name"
+out=$(lint "$FIX/e7.md"); assert_eq 1 $? "e7 exits 1"
+assert_contains "$out" 'E7 task 2: placeholder text "add appropriate"' "E7 phrase"
+assert_contains "$out" 'E7 task 2: placeholder text "TBD"' "E7 word"
+assert_contains "$out" 'E7 task 4: placeholder text "similar to Task"' "E7 cross-reference"
+out=$(lint "$FIX/e9.md"); assert_eq 1 $? "e9 exits 1"
+assert_contains "$out" "E9 plan: spec-status is draft, not approved" "E9 draft"
+out=$(lint "$FIX/mixed.md"); assert_eq 1 $? "mixed exits 1"
+assert_contains "$out" "E1 plan: task numbering is [1, 3], expected 1..2 without gaps" "E1"
+assert_contains "$out" "E2 task 3: depends on Task 7, which does not exist" "E2"
+assert_contains "$out" "E3 task 1: depends on Task 3, which comes later" "E3"
+assert_contains "$out" "E8 task 3: missing Interfaces" "E8"
+assert_contains "$out" "E10 task 3: track zzz is not in the tracks table" "E10 unknown track"
+assert_contains "$out" "E10 plan: track c has no tasks" "E10 empty track"
+r=$(make_repo)
+sed -e 's#content="approved"#content="x"#' -e 's#<meta name="spec-status" content="x">#<meta content="approved" name="spec-status">#' "$r/spec-approved.html" > "$r/spec-swapped.html"
+sed -e 's#tests/fixtures/spec-approved.html#./spec-swapped.html#' "$FIX/valid.md" > "$r/swapped.md"
+out=$(lint "$r/swapped.md"); assert_eq 0 $? "swapped attribute order and ./ prefix: no E9"
+sed -e 's#tests/fixtures/spec-approved.html#gone.html#' "$FIX/valid.md" > "$r/gone.md"
+out=$(lint "$r/gone.md"); assert_eq 1 $? "missing spec exits 1"
+assert_contains "$out" "E9 plan: spec gone.html does not exist" "E9 missing file"
+lint "$TMP/nope.md" >/dev/null; assert_eq 2 $? "missing plan exits 2"
+lint >/dev/null; assert_eq 2 $? "usage exits 2"
+report

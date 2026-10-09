@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Check a plan against spec section 6.2. One finding per line, exit 1 if any."""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import planlib as pl
+
+PLACEHOLDERS = (
+    (r'\bTBD\b', 'TBD'),
+    (r'\bTODO\b', 'TODO'),
+    (r'(?i)\bimplement later\b', 'implement later'),
+    (r'(?i)\badd appropriate\b', 'add appropriate'),
+    (r'(?i)\bsimilar to Task\b', 'similar to Task'),
+)
+
+
+def spec_status(path):
+    html = open(path, encoding='utf-8').read()
+    for tag in re.findall(r'<meta\b[^>]*>', html):
+        if re.search(r'name="spec-status"', tag):
+            m = re.search(r'content="([^"]*)"', tag)
+            return m.group(1) if m else None
+    return None
+
+
+def lint(path):
+    out = []
+    p = pl.parse(path)
+    ns = [t.n for t in p.tasks]
+    if ns != list(range(1, len(ns) + 1)):
+        out.append(f'E1 plan: task numbering is {ns}, expected 1..{len(ns)} without gaps')
+    byn = {t.n: t for t in p.tasks}
+    table = {tr.name for tr in p.tracks}
+    header = p.prose.split('\n## Task ', 1)[0]
+    for pat, label in PLACEHOLDERS:
+        if re.search(pat, header):
+            out.append(f'E7 plan: placeholder text "{label}"')
+    for t in p.tasks:
+        for f in pl.FIELDS:
+            if f not in t.present:
+                out.append(f'E8 task {t.n}: missing {f}')
+        for d in t.depends:
+            if d not in byn:
+                out.append(f'E2 task {t.n}: depends on Task {d}, which does not exist')
+            elif d >= t.n:
+                out.append(f'E3 task {t.n}: depends on Task {d}, which comes later')
+            elif t.track and pl.kind(t.track) == 'parallel' and byn[d].track not in (t.track, 'foundation'):
+                out.append(f'E5 task {t.n}: depends on Task {d} in track {byn[d].track}; a parallel task depends only on its own track or foundation')
+        if t.track and t.track not in table:
+            out.append(f'E10 task {t.n}: track {t.track} is not in the tracks table')
+        produced = {pl.ident(s) for e in p.tasks if e.n < t.n for s in e.produces}
+        for s in t.consumes:
+            if pl.ident(s) not in produced:
+                out.append(f'E6 task {t.n}: consumes {s}, which no earlier task produces')
+        for pat, label in PLACEHOLDERS:
+            if re.search(pat, t.body):
+                out.append(f'E7 task {t.n}: placeholder text "{label}"')
+    for tr in p.tracks:
+        declared = [t.n for t in p.tasks if t.track == tr.name]
+        if not tr.tasks:
+            out.append(f'E10 plan: track {tr.name} has no tasks')
+        elif sorted(tr.tasks) != sorted(declared):
+            out.append(f'E10 plan: track {tr.name} lists tasks {tr.tasks} but tasks {declared} declare it')
+    par = [t for t in p.tasks if t.track and pl.kind(t.track) == 'parallel']
+    for i, a in enumerate(par):
+        for b in par[i + 1:]:
+            if a.track == b.track:
+                continue
+            for fa in a.files:
+                for fb in b.files:
+                    if pl.files_overlap(fa, fb):
+                        out.append(f'E4 task {a.n}: {fa} is also touched by Task {b.n} in track {b.track}')
+    if not p.spec:
+        out.append('E9 plan: no **Spec:** line')
+    else:
+        sp = os.path.normpath(os.path.join(pl.repo_root(path), p.spec))
+        if not os.path.exists(sp):
+            out.append(f'E9 plan: spec {p.spec} does not exist')
+        else:
+            st = spec_status(sp)
+            if st != 'approved':
+                out.append(f'E9 plan: spec-status is {st}, not approved')
+    return out
+
+
+def main(argv):
+    if len(argv) != 1:
+        print('usage: plan-lint PLAN', file=sys.stderr)
+        return 2
+    if not os.path.isfile(argv[0]):
+        print(f'no such plan: {argv[0]}', file=sys.stderr)
+        return 2
+    findings = lint(argv[0])
+    for line in findings:
+        print(line)
+    return 1 if findings else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
