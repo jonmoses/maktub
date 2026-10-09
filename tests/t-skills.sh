@@ -28,4 +28,13 @@ assert_contains "$b" "maktub:plan" "brainstorm: hands to plan"
 d=$(cat skills/debug/SKILL.md 2>/dev/null)
 assert_contains "$d" "failing test" "debug: fix with a failing test first"
 assert_contains "$d" "hypothesis" "debug: one hypothesis"
+p=$(cat skills/plan/SKILL.md 2>/dev/null)
+[ -f skills/plan/SKILL.md ]; assert_eq 0 $? "plan present"
+assert_contains "$p" "scripts/plan-lint" "plan: runs the lint"
+assert_contains "$p" "scripts/plan-graph" "plan: generates the graph"
+assert_contains "$p" "templates/plan.md" "plan: starts from the template"
+assert_contains "$p" "foundation" "plan: track rules"
+assert_contains "$p" "Review focus" "plan: review focus section"
+assert_contains "$p" "Engine B" "plan: engine choice"
+assert_contains "$p" "maktub:execute" "plan: hands to execute"
 report
