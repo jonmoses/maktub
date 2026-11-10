@@ -25,4 +25,34 @@ assert_contains "$(cat "$out" 2>/dev/null)" "<title>n</title>" "md without a hea
 bash "$ROOT/scripts/show" "$r/nope.md" 2>/dev/null; assert_eq 2 $? "missing file exits 2"
 bash "$ROOT/scripts/show" 2>/dev/null; assert_eq 2 $? "usage exits 2"
 assert_contains "$(cat "$ROOT/scripts/new-spec")" '/show" "$out"' "new-spec opens through show"
+# Choosing a browser: a fake terminal-browser serves `ls` JSON and logs every other call.
+fake="$TMP/fakebin"; mkdir -p "$fake"
+cat > "$fake/terminal-browser" <<'FAKE'
+#!/usr/bin/env bash
+if [ "$1" = ls ]; then cat "$FAKE_LS"; else printf '%s\n' "$*" >> "$TB_LOG"; fi
+FAKE
+chmod +x "$fake/terminal-browser"
+page="$r/page.html"; url="file://$page"
+browser() { # key tab-or-null parentTty url-of-its-one-tab inCurrentTab
+  printf '{"key":"%s","pane":{"tab":%s,"pane":null},"parentTty":"%s","inCurrentTab":%s,"tabs":[{"id":3,"url":"%s"}]}' "$1" "$2" "$3" "$5" "$4"
+}
+pick() { # browsers-json... ; prints the logged terminal-browser calls
+  local IFS=,; printf '{"browsers":[%s]}' "$*" > "$TMP/ls.json"; : > "$TMP/tb.log"
+  PATH="$fake:$PATH" FAKE_LS="$TMP/ls.json" TB_LOG="$TMP/tb.log" MAKTUB_NO_OPEN= MAKTUB_CALLER_TTY=/dev/ttys006 \
+    bash "$ROOT/scripts/show" "$page" >/dev/null
+  head -1 "$TMP/tb.log"
+}
+assert_eq "action --browser 1-1 --tab 3 --follow -- reload" \
+  "$(pick "$(browser 1-1 '"t:1"' /dev/ttys001 "$url" true)")" "open here: reloads its tab"
+assert_eq "action --browser 1-11 --tab 3 --follow -- reload" \
+  "$(pick "$(browser 1-11 null /dev/ttys006 "$url" false)")" "open in this conversation's browser with no tab: reloads"
+assert_eq "new-tab --browser 1-12 $page" \
+  "$(pick "$(browser 1-12 null /dev/ttys006 file:///other.html false)")" "this conversation's browser, tab unknown: new tab in it"
+assert_eq "new-tab --browser 1-12 $page" \
+  "$(pick "$(browser 1-10 null /dev/ttys006 file:///o.html false)" "$(browser 1-12 null /dev/ttys006 file:///p.html false)" "$(browser 1-9 null /dev/ttys006 file:///q.html false)")" "several: the newest"
+assert_eq "new-tab $page" \
+  "$(pick "$(browser 1-4 null /dev/ttys099 file:///other.html false)")" "another terminal's browser: a new split"
+assert_eq "new-tab $page" \
+  "$(pick "$(browser 1-5 null /dev/ttys099 "$url" false)")" "another terminal's browser with the page: not reused"
+assert_eq "new-tab $page" "$(pick)" "no browsers: a new split"
 report
