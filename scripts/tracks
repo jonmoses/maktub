@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the plan's tracks as JSON; with --create, make one branch and worktree per parallel track."""
+"""Print the plan's tracks as JSON; --create makes one branch and worktree per parallel track, --briefs writes every task's brief."""
 import json
 import os
 import subprocess
@@ -17,10 +17,10 @@ def sh(*cmd):
 
 
 def main(argv):
-    create = '--create' in argv
-    argv = [a for a in argv if a != '--create']
+    create, briefs = '--create' in argv, '--briefs' in argv
+    argv = [a for a in argv if a not in ('--create', '--briefs')]
     if len(argv) != 1:
-        print('usage: tracks PLAN [--create]', file=sys.stderr)
+        print('usage: tracks PLAN [--create] [--briefs]', file=sys.stderr)
         return 2
     plan = argv[0]
     p = pl.parse(plan)
@@ -29,10 +29,12 @@ def main(argv):
         return 1
     root = pl.repo_root(plan)
     ws = sh('bash', os.path.join(HERE, 'workspace'), plan).stdout.strip()
+    models = {t.n: t.model for t in p.tasks}
     tracks = []
     for tr in p.tracks:
         k = pl.kind(tr.name)
-        tracks.append({'name': tr.name, 'kind': k, 'tasks': tr.tasks,
+        tasks = [{'n': n, 'model': models.get(n), 'brief': os.path.join(ws, f'task-{n}-brief.md')} for n in tr.tasks]
+        tracks.append({'name': tr.name, 'kind': k, 'tasks': tasks,
                        'branch': p.branch if k != 'parallel' else f'{p.branch}--{tr.name}',
                        'worktree': root if k != 'parallel' else os.path.join(ws, 'wt', tr.name)})
     if create:
@@ -55,7 +57,13 @@ def main(argv):
                 if r.returncode:
                     print(r.stderr.strip(), file=sys.stderr)
                     return 1
-    print(json.dumps({'tracks': tracks}))
+    if briefs:
+        for t in p.tasks:
+            r = sh('bash', os.path.join(HERE, 'task-brief'), plan, str(t.n))
+            if r.returncode:
+                print(r.stderr.strip(), file=sys.stderr)
+                return 1
+    print(json.dumps({'branch': p.branch, 'suite': p.suite, 'goals': p.goals, 'tracks': tracks}))
     return 0
 
 

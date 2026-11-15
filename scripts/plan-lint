@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a plan against spec section 6.2. One finding per line, exit 1 if any."""
+"""Check a plan. One finding per line, exit 1 if any."""
 import os
 import re
 import sys
@@ -15,15 +15,6 @@ PLACEHOLDERS = (
     (r'(?i)\badd appropriate\b', 'add appropriate'),
     (r'(?i)\bsimilar to Task\b', 'similar to Task'),
 )
-
-
-def spec_status(path):
-    html = open(path, encoding='utf-8').read()
-    for tag in re.findall(r'<meta\b[^>]*>', html):
-        if re.search(r'name="spec-status"', tag):
-            m = re.search(r'content="([^"]*)"', tag)
-            return m.group(1) if m else None
-    return None
 
 
 def lint(path):
@@ -42,6 +33,8 @@ def lint(path):
         for f in pl.FIELDS:
             if f not in t.present:
                 out.append(f'E8 task {t.n}: missing {f}')
+        if t.model and t.model not in pl.MODELS:
+            out.append(f'E11 task {t.n}: model {t.model} is not one of {", ".join(pl.MODELS)}')
         for d in t.depends:
             if d not in byn:
                 out.append(f'E2 task {t.n}: depends on Task {d}, which does not exist')
@@ -73,16 +66,10 @@ def lint(path):
                 for fb in b.files:
                     if pl.files_overlap(fa, fb):
                         out.append(f'E4 task {a.n}: {fa} is also touched by Task {b.n} in track {b.track}')
-    if not p.spec:
-        out.append('E9 plan: no **Spec:** line')
-    else:
-        sp = os.path.normpath(os.path.join(pl.repo_root(path), p.spec))
-        if not os.path.exists(sp):
-            out.append(f'E9 plan: spec {p.spec} does not exist')
-        else:
-            st = spec_status(sp)
-            if st != 'approved':
-                out.append(f'E9 plan: spec-status is {st}, not approved')
+    if not p.suite:
+        out.append('E9 plan: no **Suite:** line')
+    if not 1 <= len(p.goals) <= 4:
+        out.append(f'E12 plan: ## Goal has {len(p.goals)} bullets, expected 1 to 4')
     return out
 
 

@@ -19,6 +19,7 @@ for f in templates/project.html templates/view.html docs/PROJECT.html; do
 done
 for f in templates/plan.md templates/NOW.md templates/BACKLOG.md; do [ -f "$f" ] || { echo "missing: $f"; fail=1; }; done
 grep -q '^## Active' templates/NOW.md 2>/dev/null || { echo "templates/NOW.md: no Active section"; fail=1; }
-grep -q 'graph:start' templates/plan.md 2>/dev/null || { echo "templates/plan.md: no graph markers"; fail=1; }
+for w in '**Suite:**' '**Model:**' '**Test:**' '## Goal' '## Design'; do grep -qF -- "$w" templates/plan.md 2>/dev/null || { echo "templates/plan.md: no $w"; fail=1; }; done
+if grep -q 'graph:start' templates/plan.md 2>/dev/null; then echo "templates/plan.md: graph markers remain"; fail=1; fi
 if grep -rlE '<style|\{--|font-family' skills contracts 2>/dev/null; then echo "CSS found outside templates/"; fail=1; fi
 exit $fail
