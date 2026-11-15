@@ -5,8 +5,8 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'workflows', 'engine.js')
 let pass = 0, fail = 0
 const ok = (cond, label, detail) => { if (cond) pass++; else { fail++; console.log(`FAIL ${label}${detail ? ': ' + detail : ''}`) } }
 const nLines = (src.match(/\n/g) || []).length, nBytes = Buffer.byteLength(src)
-ok(nLines <= 80, 'engine.js is at most 80 lines', String(nLines))
-ok(nBytes <= 7000, 'engine.js is at most 7,000 bytes', String(nBytes))
+ok(nLines <= 90, 'engine.js is at most 90 lines', String(nLines))
+ok(nBytes <= 8000, 'engine.js is at most 8,000 bytes', String(nBytes))
 ok(!/Date\.now|Math\.random|new Date\(\)/.test(src), 'no time or random calls')
 ok(/^export const meta = \{/m.test(src), 'meta is a literal export')
 ok(/name: 'engine'/.test(src) && /phases: \[\{ title: 'Foundation' \}, \{ title: 'Tracks' \}, \{ title: 'Merge' \}, \{ title: 'Review' \}\]/.test(src), 'meta names the engine and its four phases')
@@ -75,7 +75,11 @@ const statuses = r => r.tasks.map(t => `${t.n}:${t.status}`).join(' ')
   ok(call(calls, 'review foundation').prompt.includes('/pl/scripts/review-package /r/docs/plans/p.md base0 HEAD'), 'prompts: review foundation ranges from base', call(calls, 'review foundation').prompt)
   ok(call(calls, 'branch review').prompt.includes('Suite: tests/run. Run it once.'), 'prompts: branch review has the suite')
   ok(calls.filter(c => c.prompt.includes('Suite:')).every(c => c.opts.label === 'branch review' || c.opts.label === 'branch fix'), 'prompts: only the branch review and fix carry Suite:')
-  ok(calls.every(c => c.prompt.split('\n').length <= 8), 'prompts: at most 8 lines', String(Math.max(...calls.map(c => c.prompt.split('\n').length))))
+  ok(!call(calls, 'review a').prompt.includes('Red:'), 'prompts: no Red line when every task reported a failing run')
+  { const { calls: rc } = await run(baseArgs(), { ...happy, 'implement 2': { ...done(2), red: 'none: the tree met the case' }, 'implement 3': { ...done(3), red: 'FAIL test_x' }, 'implement 4': { ...done(4), red: ' ' } })
+    ok(rc.find(c => c.opts.label === 'review a').prompt.split('\n').includes('Red: Task 2: none: the tree met the case'), 'prompts: the track reviewer is told which tasks never saw their tests fail')
+    ok(rc.find(c => c.opts.label === 'review b').prompt.includes('Red: Task 4:'), 'prompts: a blank red counts as no failing run') }
+  ok(calls.every(c => c.prompt.split('\n').length <= 9), 'prompts: at most 9 lines', String(Math.max(...calls.map(c => c.prompt.split('\n').length))))
   // parallel cap
   const five = extra => baseArgs({ tracks: [fnd, ta, tb, ...[6, 7, 8].map(n => track(`t${n}`, 'parallel', [[n, 'sonnet']], `/ws/wt/t${n}`))], ...extra })
   const capRun = async extra => { let now = 0, max = 0

@@ -46,13 +46,16 @@ def main(argv):
         print(f'suite: exit {rc}', flush=True)
         return rc
     models = {t.n: t.model for t in p.tasks}
+    wt = os.path.join(ws, 'wt')
     tracks = []
     for tr in p.tracks:
         k = pl.kind(tr.name)
+        old = os.path.join(wt, tr.name)
         tasks = [{'n': n, 'model': models.get(n), 'brief': os.path.join(ws, f'task-{n}-brief.md')} for n in tr.tasks]
         tracks.append({'name': tr.name, 'kind': k, 'tasks': tasks,
                        'branch': p.branch if k != 'parallel' else f'{p.branch}--{tr.name}',
-                       'worktree': root if k != 'parallel' else os.path.join(ws, 'wt', tr.name)})
+                       'worktree': root if k != 'parallel' else old if os.path.isdir(old)
+                       else f'{wt}/{os.path.basename(ws)}-{tr.name}'})
     if create:
         known = sh('git', '-C', root, 'worktree', 'list', '--porcelain').stdout
         registered = {os.path.realpath(l[9:]) for l in known.splitlines() if l.startswith('worktree ')}

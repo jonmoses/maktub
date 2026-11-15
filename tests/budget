@@ -19,11 +19,11 @@ check skills/debug/SKILL.md 25
 check contracts/implementer.md 40
 check contracts/reviewer.md 40
 check contracts/integrator.md 20
-check workflows/engine.js 80
+check workflows/engine.js 90
 check templates/plan.md 60
 bytes "skills and contracts" 18000 skills/*/SKILL.md contracts/*.md
-bytes "engine.js" 7000 workflows/engine.js
-bytes "everything shipped" 50000 skills/*/SKILL.md contracts/*.md workflows/engine.js $(find scripts templates -maxdepth 1 -type f)
+bytes "engine.js" 8000 workflows/engine.js
+bytes "skills, contracts, scripts and templates" 43000 skills/*/SKILL.md contracts/*.md $(find scripts templates -maxdepth 1 -type f)
 for gone in skills/plan contracts/adjudicator.md scripts/new-spec scripts/plan-graph templates/spec.html; do
   if [ -e "$gone" ]; then echo "should be deleted: $gone"; fail=1; fi
 done

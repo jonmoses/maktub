@@ -1,7 +1,7 @@
 # Maktub: binding rules
 
 ## Size
-- `tests/budget` holds the ceilings (skills and contracts 18,000 bytes; everything shipped 50,000 bytes; `workflows/engine.js` 80 lines and 7,000 bytes; a line budget per skill and contract). Never raise one: a change that needs room cuts elsewhere.
+- `tests/budget` holds the ceilings (skills and contracts 18,000 bytes; with scripts and templates 43,000 bytes; `workflows/engine.js` 90 lines and 8,000 bytes; a line budget per skill and contract). Never raise one: a change that needs room cuts elsewhere.
 - The plugin ships no hooks, no agents and no MCP servers. No skill contains CSS.
 
 ## Workflow

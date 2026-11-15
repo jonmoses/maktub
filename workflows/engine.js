@@ -20,7 +20,7 @@ const tasks = [], reviews = [], halted = [], ok = () => !halted.length
 const halt = (track, task, question) => { halted.push({ track, task, question }) }
 const stopped = name => halted.some(h => h.track === name), ask = (p, o) => agent(p, o).catch(() => null)
 async function runTrack(tr, phase, off) {
-  const name = tr.name, recs = [], briefs = `Briefs: ${tr.tasks.map(t => t.brief).join(', ')}`
+  const name = tr.name, recs = [], noRed = [], briefs = `Briefs: ${tr.tasks.map(t => t.brief).join(', ')}`
   for (const t of tr.tasks) {
     const rec = { n: t.n, track: name, status: 'halted', commits: [], deviations: [] }
     tasks.push(rec); recs.push(rec)
@@ -31,11 +31,12 @@ async function runTrack(tr, phase, off) {
       `Worktree: ${tr.worktree}`, answer(t.n), ret), opts(`implement ${t.n}`, phase, S.impl, model, effort))
     if (!r || r.status !== 'DONE') { halt(name, t.n, r ? r.question || r.status : model ? 'the implementer returned nothing' : 'the task has no model'); continue }
     rec.status = 'complete'; rec.commits = r.commits; rec.deviations = r.deviations
+    if (!/\S/.test(r.red) || /^none/i.test(r.red)) noRed.push(`Task ${t.n}: ${r.red || 'no failing run reported'}`)
   }
   if (off || stopped(name) || has(A.reviewed, name) || !(tr.kind === 'parallel' || (tr.kind === 'foundation' && A.tracks.length > 1))) return
   const rv = await ask(lines(`Review track ${name} of ${A.plan}.`, contract('reviewer'), briefs, `Worktree: ${tr.worktree}`,
     range(tr.kind === 'foundation' ? A.base : `$(git merge-base ${A.branch} HEAD)`),
-    `Deviations the implementers reported: ${recs.flatMap(r => r.deviations).join(' | ') || 'none'}`, answer(name), ret), opts(`review ${name}`, phase, S.rev, 'opus', 'medium'))
+    `Deviations the implementers reported: ${recs.flatMap(r => r.deviations).join(' | ') || 'none'}`, noRed.length && `Red: ${noRed.join(' | ')}`, answer(name), ret), opts(`review ${name}`, phase, S.rev, 'opus', 'medium'))
   if (!rv) return halt(name, 'review', 'the track reviewer returned nothing')
   const found = rv.findings.map(fmt), conflicts = rv.findings.filter(f => f.plan_conflict)
   if (conflicts.length && !answer(name)) return halt(name, 'review', conflicts.map(fmt).join(' | '))
