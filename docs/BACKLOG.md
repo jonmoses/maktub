@@ -5,4 +5,3 @@
 - 2026-10-08 · Record controller tokens, wall-clock, findings per task and the final verdict for the first project cycle beside a superpowers run of similar size · why: the spec's quality target is measured, not assumed · from: maktub-v1
 - 2026-11-14 · After a merge conflict the integration tasks read "skipped: run halted" although `halted` is empty; give that case its own status · why: the table should say why a task did not run · from: lean-maktub
 - 2026-11-14 · After a halt, the engine's pool still starts queued parallel tracks; decide whether a halt should stop new tracks · why: a halt that invalidates the plan wastes those agents · from: lean-maktub
-- 2026-11-14 · `~/.claude/plugins/cache/jonmoses-plugins/maktub/0.1.0` is a copy from 2026-10-08 that nothing loads; remove it or reinstall when the plugin version next changes · why: a stale copy invites confusion · from: lean-maktub
