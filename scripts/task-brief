@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Extract one task's text from a plan into a file the implementer reads itself.
+# Write one task's brief: its text from the plan, then the plan's constraints.
 set -euo pipefail
 [ $# -ge 2 ] && [ $# -le 3 ] || { echo "usage: task-brief PLAN N [OUT]" >&2; exit 2; }
 plan=$1 n=$2
@@ -10,8 +10,11 @@ awk -v n="$n" '
   /^```/ { match($0, /^`+/); k = RLENGTH
            if (!fence) fence = k
            else if (k >= fence && $0 ~ /^`+[ \t]*$/) fence = 0 }
-  !fence && /^## / { intask = ($0 ~ ("^## Task " n ":")) }
+  !fence && /^## / { intask = ($0 ~ ("^## Task " n ":")); if (intask) found = 1
+                    incons = !cons && ($0 ~ /^## Constraints[ \t]*$/); if (incons) cons = 1 }
   intask { if ($0 ~ /^[ \t]*$/) blanks = blanks $0 "\n"; else { printf "%s", blanks; blanks = ""; print } }
+  incons { if ($0 ~ /^[ \t]*$/) cblanks = cblanks $0 "\n"; else { cbuf = cbuf cblanks $0 "\n"; cblanks = "" } }
+  END { if (found && cbuf != "") printf "\n%s", cbuf }
 ' "$plan" > "$out"
 [ -s "$out" ] || { rm -f "$out"; echo "task $n not found in $plan" >&2; exit 3; }
 printf '%s\n' "$out"

@@ -1,58 +1,34 @@
 ---
 name: ship
-description: Stage 4 of 4. Use when an executed branch is approved: bring PROJECT.html, NOW.md and BACKLOG.md up to date, delete the spec and plan, merge or open a PR.
+description: Stage 3 of 3. Use when an executed branch passed its review and the user chose merge or PR: bring PROJECT.html, NOW.md and BACKLOG.md up to date, delete the plan, merge or open the PR, clean up.
 ---
 
-# Stage 4 of 4: ship
+# Stage 3 of 3: ship
 
-Open every run with the line `Stage 4 of 4: ship`. Input: the plan path; its `**Spec:**` line gives the spec. Set `P=${CLAUDE_PLUGIN_ROOT}`.
-Work in the plan worktree `$WS/wt/plan` on the plan branch, where `WS=$($P/scripts/workspace <plan>)`.
+Open every run with the line `Stage 3 of 3: ship`. Inputs: the plan path and the choice, merge or PR. Set `P=${CLAUDE_PLUGIN_ROOT}`.
+Work in `$WS/wt/plan` on the plan branch, where `WS=$($P/scripts/workspace <plan>)`.
+The user already chose at the done gate, so nothing here asks them anything.
 
-## 1. Gate: merge or PR
-"Merge into <default branch>, or open a PR?" Default: PR when `git remote` prints anything, else merge.
+## 1. Docs
+- `docs/PROJECT.html` (created from `$P/templates/project.html` when missing): replace the inner HTML of `#architecture`, `#components` and `#talk` from the plan's `## Design` section: the figure with its caption as Figure 1, the components table, and one paragraph on how the parts call each other. Replace, never append. Touch `#purpose` only when the plan changed what the project is.
+- Lasting constraints: the plan's Constraints that describe the system rather than the build go to CLAUDE.md under a heading named for the subsystem, one line each. Skip what CLAUDE.md already says.
+- `docs/BACKLOG.md` (created from `$P/templates/BACKLOG.md` when missing): one line per finding left open and per follow-up in the ledger: `- <today> · <what> · why: <why> · from: <plan slug>`.
+- `docs/NOW.md`: remove this plan's row; add a line under Waiting to deploy when the change needs a deploy step; keep Next to five lines.
 
-## 2. PROJECT.html
-Create `docs/PROJECT.html` from `$P/templates/project.html` when missing. Replace each section's inner HTML by id; never append:
-- `#architecture`: the spec's `#architecture` figure, Mermaid source and figcaption, renumbered Figure 1.
-- `#components`: the spec's components table with the columns Component, Responsibility, Depends on. Drop budgets.
-- `#talk`: one paragraph from the spec's `#data-flow` saying how the pieces call each other.
-- `#purpose`: only when the spec changed what the project is.
+## 2. Commit
+`git rm <plan>`, then one commit on the plan branch: `Ship <plan title>: docs current, plan removed`. The deletion and the doc updates are in the same commit.
 
-## 3. Lasting constraints
-The spec's `#constraints` lines that describe the system rather than the build go to CLAUDE.md under a heading named for the subsystem, or to the owning README. One line each. Skip lines CLAUDE.md already states.
-
-## 4. BACKLOG.md
-Create from `$P/templates/BACKLOG.md` when missing. Add one line per deferred finding and per open follow-up from the ledger and the final review:
-`- <today> · <what> · why: <why> · from: <plan slug>`
-
-## 5. NOW.md
-Rewrite from `$P/templates/NOW.md`:
-- Active: without this plan's row.
-- Waiting to deploy: one line when the change needs a deploy step.
-- Next: at most five lines. Anything that would push the file past 60 lines goes to BACKLOG.md instead.
-
-## 6. Prune list
-BACKLOG.md lines dated more than 90 days before today.
-
-## 7. Gate: apply
-One message with: what moves where (figure, table, constraints, deferred items); what is deleted (spec path, plan path, `$WS`); the prune list.
-"Apply all, and prune which of these?" Default: apply all, prune nothing.
-
-## 8. Apply
-1. Edit PROJECT.html, CLAUDE.md or README, BACKLOG.md, NOW.md.
-2. `git rm <spec> <plan>`.
-3. One commit on the plan branch: `Ship <plan title>: docs current, spec and plan removed`. The deletions and the doc updates are in the same commit.
-
-## 9. Merge or PR
+## 3. Merge or PR
 Merge:
 1. `git -C <repo> switch <default branch> && git merge --no-ff <branch> -m "Merge <branch>"`
-2. `git worktree remove $WS/wt/plan`, then `git worktree remove` each `$WS/wt/<track>`.
-3. `git worktree prune`, then `git branch -d <branch>` and each `<branch>--<track>`.
-4. `rm -rf $WS`.
+2. `git worktree remove` for `$WS/wt/plan` and each `$WS/wt/<track>`, then `git worktree prune`.
+3. `git branch -d <branch>` and each `<branch>--<track>`, then `rm -rf $WS`.
+
 PR:
 1. `git push -u origin <branch>`
 2. `gh pr create --title "<plan title>" --body "<what shipped, in five lines, plus the status table>"`
-3. Worktrees and `$WS` are removed after the PR merges, with the merge steps 2 to 4.
+3. Worktrees and `$WS` are removed after the PR merges, with merge steps 2 and 3.
 
-## 10. Close
-"Shipped. NOW.md has <n> active items; BACKLOG.md has <m>." Nothing else.
+## 4. Close
+When `GHOSTTWRITER_SURFACE` is set: `gtw note ""`, then `gtw status done`.
+Say "Shipped. NOW.md has <n> active items; BACKLOG.md has <m>." Nothing else.

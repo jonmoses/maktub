@@ -24,7 +24,6 @@ out=$(bash "$ROOT/scripts/show" "$TMP/loose/n.md"); assert_eq "$TMP/loose/.maktu
 assert_contains "$(cat "$out" 2>/dev/null)" "<title>n</title>" "md without a heading: title from the file name"
 bash "$ROOT/scripts/show" "$r/nope.md" 2>/dev/null; assert_eq 2 $? "missing file exits 2"
 bash "$ROOT/scripts/show" 2>/dev/null; assert_eq 2 $? "usage exits 2"
-assert_contains "$(cat "$ROOT/scripts/new-spec")" '/show" "$out"' "new-spec opens through show"
 # Choosing a browser: a fake terminal-browser serves `ls` JSON and logs every other call.
 fake="$TMP/fakebin"; mkdir -p "$fake"
 cat > "$fake/terminal-browser" <<'FAKE'
@@ -38,7 +37,7 @@ browser() { # key tab-or-null parentTty url-of-its-one-tab inCurrentTab
 }
 pick() { # browsers-json... ; prints the logged terminal-browser calls
   local IFS=,; printf '{"browsers":[%s]}' "$*" > "$TMP/ls.json"; : > "$TMP/tb.log"
-  PATH="$fake:$PATH" FAKE_LS="$TMP/ls.json" TB_LOG="$TMP/tb.log" MAKTUB_NO_OPEN= MAKTUB_CALLER_TTY=/dev/ttys006 \
+  PATH="$fake:$PATH" GHOSTTWRITER_SURFACE= FAKE_LS="$TMP/ls.json" TB_LOG="$TMP/tb.log" MAKTUB_NO_OPEN= MAKTUB_CALLER_TTY=/dev/ttys006 \
     bash "$ROOT/scripts/show" "$page" >/dev/null
   head -1 "$TMP/tb.log"
 }
@@ -55,4 +54,29 @@ assert_eq "new-tab $page" \
 assert_eq "new-tab $page" \
   "$(pick "$(browser 1-5 null /dev/ttys099 "$url" false)")" "another terminal's browser with the page: not reused"
 assert_eq "new-tab $page" "$(pick)" "no browsers: a new split"
+# Ghosttwriter: a fake gtw logs its arguments; GTW_EXIT sets its exit code.
+cat > "$fake/gtw" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$GTW_LOG"; exit "${GTW_EXIT:-0}"
+FAKE
+chmod +x "$fake/gtw"
+gshow() { # gtw-exit-code surface file; prints show's stdout
+  : > "$TMP/gtw.log"; : > "$TMP/tb.log"; printf '{"browsers":[]}' > "$TMP/ls.json"
+  PATH="$fake:$PATH" GTW_LOG="$TMP/gtw.log" GTW_EXIT="$1" GHOSTTWRITER_SURFACE="$2" FAKE_LS="$TMP/ls.json" TB_LOG="$TMP/tb.log" MAKTUB_NO_OPEN= MAKTUB_CALLER_TTY=/dev/ttys006 \
+    bash "$ROOT/scripts/show" "$3"
+}
+rm -rf "$r/.maktub/view"
+out=$(gshow 0 S1 "$r/docs/plan.md")
+assert_eq "$r/docs/plan.md" "$out" "ghosttwriter: prints the markdown file's own path"
+assert_eq "show $r/docs/plan.md --pane" "$(cat "$TMP/gtw.log")" "ghosttwriter: gtw show FILE --pane"
+[ ! -e "$r/.maktub/view/plan.html" ]; assert_eq 0 $? "ghosttwriter: markdown is not rendered"
+assert_eq "" "$(cat "$TMP/tb.log")" "ghosttwriter: terminal-browser is not called"
+out=$(cd "$r" && gshow 0 S1 docs/plan.md); assert_eq "$r/docs/plan.md" "$out" "ghosttwriter: a relative path is made absolute"
+out=$(gshow 3 S1 "$r/docs/plan.md")
+assert_eq "$r/.maktub/view/plan.html" "$out" "gtw fails: falls back to the rendered page"
+assert_eq "new-tab $r/.maktub/view/plan.html" "$(head -1 "$TMP/tb.log")" "gtw fails: terminal-browser opens it"
+out=$(gshow 0 "" "$r/page.html")
+assert_eq "" "$(cat "$TMP/gtw.log")" "no surface: gtw is not called"
+out=$(GHOSTTWRITER_SURFACE=S1 PATH="$fake:$PATH" GTW_LOG="$TMP/gtw.log" bash "$ROOT/scripts/show" "$r/page.html")
+assert_eq "" "$(cat "$TMP/gtw.log")" "MAKTUB_NO_OPEN: gtw is not called"
 report

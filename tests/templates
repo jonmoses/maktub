@@ -1,25 +1,8 @@
 #!/usr/bin/env bash
-# Section structure of the templates and of every spec in this repo; no CSS outside templates/.
+# Structure of the templates; no CSS outside templates/.
 cd "$(dirname "$0")/.." || exit 2
-ids="goal context architecture data-flow components interfaces constraints testing out-of-scope open-questions"
 pin='cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js'
 fail=0
-check_spec() {
-  local f=$1 last=0 pos
-  [ -f "$f" ] || { echo "missing: $f"; fail=1; return; }
-  for id in $ids; do
-    pos=$(grep -n "<section id=\"$id\"" "$f" | head -1 | cut -d: -f1)
-    [ -n "$pos" ] || { echo "$f: missing section $id"; fail=1; return; }
-    [ "$pos" -gt "$last" ] || { echo "$f: section $id out of order"; fail=1; return; }
-    last=$pos
-  done
-  grep -q "$pin" "$f" || { echo "$f: Mermaid pin missing"; fail=1; }
-  grep -q 'name="spec-status"' "$f" || { echo "$f: spec-status meta missing"; fail=1; }
-  grep -q '<pre class="mermaid"' "$f" || { echo "$f: no Mermaid figure"; fail=1; }
-  echo "ok: $f"
-}
-check_spec templates/spec.html
-for f in docs/specs/*.html; do [ -e "$f" ] && check_spec "$f"; done
 f=templates/project.html
 [ -f "$f" ] || { echo "missing: $f"; fail=1; }
 for id in purpose architecture components talk pointers; do
@@ -31,11 +14,12 @@ f=templates/view.html
 grep -q 'cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js' "$f" 2>/dev/null || { echo "$f: marked pin missing"; fail=1; }
 grep -q "$pin" "$f" 2>/dev/null || { echo "$f: Mermaid pin missing"; fail=1; }
 grep -q '{{SOURCE}}' "$f" 2>/dev/null || { echo "$f: no SOURCE placeholder"; fail=1; }
-for f in templates/spec.html templates/project.html templates/view.html docs/PROJECT.html; do
+for f in templates/project.html templates/view.html docs/PROJECT.html; do
   grep -q 'suppressErrorRendering: *true' "$f" 2>/dev/null || { echo "$f: Mermaid error rendering not suppressed; an empty figure would draw a syntax error"; fail=1; }
 done
 for f in templates/plan.md templates/NOW.md templates/BACKLOG.md; do [ -f "$f" ] || { echo "missing: $f"; fail=1; }; done
 grep -q '^## Active' templates/NOW.md 2>/dev/null || { echo "templates/NOW.md: no Active section"; fail=1; }
-grep -q 'graph:start' templates/plan.md 2>/dev/null || { echo "templates/plan.md: no graph markers"; fail=1; }
+for w in '**Suite:**' '**Model:**' '**Test:**' '## Goal' '## Design'; do grep -qF -- "$w" templates/plan.md 2>/dev/null || { echo "templates/plan.md: no $w"; fail=1; }; done
+if grep -q 'graph:start' templates/plan.md 2>/dev/null; then echo "templates/plan.md: graph markers remain"; fail=1; fi
 if grep -rlE '<style|\{--|font-family' skills contracts 2>/dev/null; then echo "CSS found outside templates/"; fail=1; fi
 exit $fail

@@ -6,11 +6,21 @@ assert_eq 0 "$st" "exit 0"
 summary=$(printf '%s' "$out" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
-for t in d["tracks"]: print(t["name"], t["kind"], t["tasks"], t["branch"], t["worktree"])')
+for t in d["tracks"]: print(t["name"], t["kind"], [x["n"] for x in t["tasks"]], t["branch"], t["worktree"])')
 assert_contains "$summary" "foundation foundation [1] fixture-valid $r" "foundation row"
 assert_contains "$summary" "a parallel [2, 3] fixture-valid--a $r/.maktub/valid/wt/a" "parallel row a"
 assert_contains "$summary" "b parallel [4] fixture-valid--b $r/.maktub/valid/wt/b" "parallel row b"
 assert_contains "$summary" "integration integration [5] fixture-valid $r" "integration row"
+top=$(printf '%s' "$out" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(d["branch"], "|", d["suite"], "|", d["goals"])
+print(d["tracks"][1]["tasks"])')
+assert_contains "$top" "fixture-valid | python3 -m pytest | ['Rows can be read from csv and json files.', 'Rows can be written back to csv.']" "branch, suite and goals"
+assert_contains "$top" "[{'n': 2, 'model': 'opus-low', 'brief': '$r/.maktub/valid/task-2-brief.md'}, {'n': 3, 'model': 'sonnet', 'brief': '$r/.maktub/valid/task-3-brief.md'}]" "tasks carry model and brief path"
+[ ! -e "$r/.maktub/valid/task-2-brief.md" ]; assert_eq 0 $? "no briefs without --briefs"
+briefed=$(python3 "$ROOT/scripts/tracks" "$r/valid.md" --briefs); assert_eq "$out" "$briefed" "--briefs prints the same JSON"
+for n in 1 2 3 4 5; do [ -s "$r/.maktub/valid/task-$n-brief.md" ]; assert_eq 0 $? "brief $n written"; done
 assert_eq "" "$(git -C "$r" branch --list 'fixture-valid--*')" "no branches without --create"
 created=$(python3 "$ROOT/scripts/tracks" "$r/valid.md" --create); st=$?
 assert_eq 0 "$st" "--create exits 0"

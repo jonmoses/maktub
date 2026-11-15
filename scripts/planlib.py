@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Parse a Maktub plan (spec section 6.2). Standard library only."""
+"""Parse a Maktub plan. Standard library only."""
 import os
 import re
 import subprocess
 from dataclasses import dataclass, field
 
 RESERVED = ('foundation', 'integration')
-FIELDS = ('Track', 'Depends on', 'Files', 'Interfaces')
+FIELDS = ('Track', 'Model', 'Depends on', 'Files', 'Interfaces', 'Test')
+MODELS = ('sonnet', 'opus-low', 'opus-medium')
 HEAD = re.compile(r'^## Task (\d+): (.*)$')
-FIELD = re.compile(r'^\*\*(Track|Depends on|Files|Interfaces):\*\*\s*(.*)$')
+FIELD = re.compile(r'^\*\*(Track|Model|Depends on|Files|Interfaces|Test):\*\*\s*(.*)$')
 BULLET = re.compile(r'^(\s*)-\s*(Create|Modify|Test|Produces|Consumes):\s*(.*)$')
 SUB = re.compile(r'^\s+-\s+(.*)$')
 SPANS = re.compile(r'`([^`]+)`')
@@ -26,6 +27,8 @@ class Task:
     n: int
     name: str
     track: str = None
+    model: str = None
+    test: str = None
     depends: list = field(default_factory=list)
     files: list = field(default_factory=list)
     produces: list = field(default_factory=list)
@@ -38,11 +41,11 @@ class Task:
 class Plan:
     path: str
     title: str = ''
-    spec: str = None
     branch: str = None
+    suite: str = None
+    goals: list = field(default_factory=list)
     tracks: list = field(default_factory=list)
     tasks: list = field(default_factory=list)
-    has_graph: bool = False
     prose: str = ''
 
 
@@ -75,7 +78,7 @@ def files_overlap(a, b):
 
 
 def strip_fences(text):
-    """Drop fenced code. A fence closes only on a line of at least as many backticks and nothing else."""
+    """Drop fenced code."""
     out, fence = [], 0
     for line in text.split('\n'):
         m = re.match(r'^(`{3,})', line)
@@ -90,12 +93,14 @@ def strip_fences(text):
     return '\n'.join(out)
 
 
+def _sec(prose, name):
+    m = re.search(rf'^## {name}\s*$(.*?)(?=^## |\Z)', prose, re.M | re.S)
+    return m.group(1) if m else ''
+
+
 def _tracks(prose):
-    sec = re.search(r'^## Tracks\s*$(.*?)(?=^## |\Z)', prose, re.M | re.S)
     tracks = []
-    if not sec:
-        return tracks
-    for row in sec.group(1).split('\n'):
+    for row in _sec(prose, 'Tracks').split('\n'):
         row = row.strip()
         if not row.startswith('|'):
             continue
@@ -106,17 +111,21 @@ def _tracks(prose):
     return tracks
 
 
+def _goals(prose):
+    return [l[2:].strip() for l in _sec(prose, 'Goal').split('\n') if l.startswith('- ')]
+
+
 def parse(path):
     text = open(path, encoding='utf-8').read().replace('\r\n', '\n')
     plan = Plan(path=path)
     m = re.search(r'^# (.+)$', text, re.M)
     plan.title = m.group(1).strip() if m else ''
-    m = re.search(r'^\*\*Spec:\*\*\s*(\S+)', text, re.M)
-    plan.spec = m.group(1).strip('`') if m else None
     m = re.search(r'^\*\*Branch:\*\*\s*(\S+)', text, re.M)
     plan.branch = m.group(1).strip('`') if m else None
-    plan.has_graph = '<!-- graph:start -->' in text and '<!-- graph:end -->' in text
     plan.prose = strip_fences(text)
+    m = re.search(r'^\*\*Suite:\*\*[ \t]*(.+)$', plan.prose, re.M)
+    plan.suite = m.group(1).strip().strip('`').strip() if m else None
+    plan.goals = _goals(plan.prose)
     plan.tracks = _tracks(plan.prose)
     task = section = target = None
     for line in plan.prose.split('\n'):
@@ -139,6 +148,10 @@ def parse(path):
             target = None
             if section == 'Track':
                 task.track = rest or None
+            elif section == 'Model':
+                task.model = rest or None
+            elif section == 'Test':
+                task.test = rest.strip('`').strip() or None
             elif section == 'Depends on':
                 task.depends = [int(x) for x in re.findall(r'Task (\d+)', rest)]
             continue

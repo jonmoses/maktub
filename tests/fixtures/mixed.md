@@ -1,6 +1,5 @@
 # Fixture mixed
 
-**Spec:** tests/fixtures/spec-approved.html
 **Branch:** fixture-mixed
 
 ## Tracks
@@ -10,8 +9,6 @@
 | c | | in parallel |
 | a | 3 | in parallel |
 
-<!-- graph:start -->
-<!-- graph:end -->
 
 ## Task 1: one
 
