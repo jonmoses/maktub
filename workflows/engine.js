@@ -55,7 +55,7 @@ if (par.length && ok()) {
     halt('setup', 'setup', 'the setup agent returned nothing; run scripts/tracks --create by hand and relaunch')
   else {
     const q = [...par]
-    await parallel(Array.from({ length: Math.min(A.maxTracks || 2, q.length) }, () => async () => { while (q.length) await runTrack(q.shift(), 'Tracks') }))
+    await parallel(Array.from({ length: Math.min(A.maxTracks || 3, q.length) }, () => async () => { while (q.length) await runTrack(q.shift(), 'Tracks') }))
   }
   if (ok() && !A.merged) {
     phase('Merge')

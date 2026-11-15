@@ -20,7 +20,7 @@ The plan was approved, so nothing here asks the user before the run starts.
 ## 2. Launch
 Call the Workflow tool with `name: maktub:engine` (when the name is not found, `scriptPath: $P/workflows/engine.js`) and these args, every path absolute:
 `{plan, worktree: $WS/wt/plan, branch, base, pluginRoot: $P, suite: T.suite, tracks: T.tracks, agentType}`
-Add `maxTracks` only when the user has said this machine can run more than two tracks at once.
+At most three tracks run at once. Add `maxTracks` only when the user has asked for a different number.
 Append `run: <id>` to the ledger.
 
 ## 3. When the run returns

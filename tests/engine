@@ -80,8 +80,8 @@ const statuses = r => r.tasks.map(t => `${t.n}:${t.status}`).join(' ')
   const capRun = async extra => { let now = 0, max = 0
     await run(three(extra), { ...happy, implement: async (p, o) => { now++; max = Math.max(max, now); await new Promise(res => setTimeout(res, 5)); now--; return done(+o.label.split(' ')[1]) } })
     return max }
-  ok(await capRun({}) === 2, 'parallel cap: 2 by default')
-  ok(await capRun({ maxTracks: 3 }) === 3, 'parallel cap: maxTracks 3')
+  ok(await capRun({}) === 3, 'parallel cap: 3 by default')
+  ok(await capRun({ maxTracks: 2 }) === 2, 'parallel cap: maxTracks 2')
   // single track
   ;({ result: r, calls } = await run(baseArgs({ tracks: [fnd] }), happy))
   ok(labelsOf(calls).join(',') === 'implement 1,branch review', 'single track: implement 1 then branch review', labelsOf(calls).join(','))
