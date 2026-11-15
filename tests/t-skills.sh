@@ -20,20 +20,20 @@ for d in skills/*/; do
 done
 assert_eq "brainstorm debug execute ship" "$(ls skills | tr '\n' ' ' | sed 's/ $//')" "four skills, no plan skill"
 b=$(cat skills/brainstorm/SKILL.md)
-for w in spike bounded architectural Mockups "two to four options" AskUserQuestion scripts/show scripts/plan-lint templates/plan.md '**Model:**' '**Test:**' '**Suite:**' opus-medium foundation "Review focus" "gtw goal add" "Approve to start the run" maktub:execute; do
+for w in spike bounded architectural Mockups "two to four options" AskUserQuestion scripts/show scripts/plan-lint templates/plan.md '**Model:**' '**Test:**' '**Suite:**' "every platform the plan touches" opus-medium foundation "Review focus" "gtw goal add" "Approve to start the run" maktub:execute; do
   assert_contains "$b" "$w" "brainstorm: mentions $w"
 done
 assert_not_contains "$b" "Agree?" "brainstorm: never asks the user to confirm the class"
 assert_not_contains "$b" "new-spec" "brainstorm: no separate spec"
 x=$(cat skills/execute/SKILL.md)
-for w in scripts/plan-lint scripts/workspace "scripts/tracks <plan> --briefs" workflows/engine.js maktub:engine progress.md resumeFromRunId "done:" "reviewed:" "merged:" "answers:" "gtw note" "gtw goal done" "Ship: merge, PR, or not yet?" maktub:ship; do
+for w in scripts/plan-lint scripts/workspace "scripts/tracks <plan> --briefs" workflows/engine.js maktub:engine progress.md resumeFromRunId "done:" "reviewed:" "merged:" "answers:" "gtw note" "gtw goal done" "Ship: merge, PR, or not yet?" maktub:ship 'suite: "$P/scripts/tracks --suite <plan>"' 'run `$P/scripts/tracks --suite <plan>` once' "repeat steps 1.1 and 1.5" "is reviewed again" "Four tracks run at once" "a copy of" 'W=$WS/wt/$(basename $WS)' "mid-run included" "Launch the engine unedited" "the Fable branch review included"; do
   assert_contains "$x" "$w" "execute: mentions $w"
 done
-for w in Proceed constraints.md adjudicator fixCap task-brief "models:"; do
+for w in Proceed constraints.md adjudicator fixCap task-brief "models:" "T.suite" "three tracks" 'scriptPath: $P'; do
   assert_not_contains "$x" "$w" "execute: no $w"
 done
 s=$(cat skills/ship/SKILL.md)
-for w in PROJECT.html NOW.md BACKLOG.md templates/project.html "git rm" "same commit" "gh pr create" "worktree remove" "worktree prune" 'gtw note ""' "gtw status done"; do
+for w in PROJECT.html NOW.md BACKLOG.md templates/project.html "git rm" "same commit" "gh pr create" "worktree remove" "worktree prune" 'gtw note ""' "gtw status done" "A plan without \`## Design\`" 'scripts/show docs/PROJECT.html' "any earlier plan this branch carries" 'each worktree under `$WS/wt`' "if the default branch moved" 'git merge <default branch>' 'scripts/tracks --suite <plan>'; do
   assert_contains "$s" "$w" "ship: mentions $w"
 done
 assert_not_contains "$s" "90 days" "ship: no prune list"

@@ -75,7 +75,7 @@ Everything the user reviews is a page, never a wall of chat. When `GHOSTTWRITER_
 
 ## Cost
 
-Four skill descriptions are always on in every session. No hooks, no agents, no MCP servers. Agents read their contracts and briefs from files, never pasted into prompts. Task agents run only their task's tests; the full suite runs once, in the branch review.
+Four skill descriptions are always on in every session. No hooks, no agents, no MCP servers. Agents read their contracts and briefs from files, never pasted into prompts. Task agents run only their task's tests; the full suite runs once, in the branch review. Every suite run goes through `scripts/tracks --suite`, which lets one run at a time per repository, so two plans in review never run their suites on the same local databases at once.
 
 ## Tests
 

@@ -19,7 +19,6 @@ SPANS = re.compile(r'`([^`]+)`')
 class Track:
     name: str
     tasks: list
-    runs: str
 
 
 @dataclass
@@ -40,7 +39,6 @@ class Task:
 @dataclass
 class Plan:
     path: str
-    title: str = ''
     branch: str = None
     suite: str = None
     goals: list = field(default_factory=list)
@@ -107,7 +105,7 @@ def _tracks(prose):
         cells = [c.strip() for c in row.strip('|').split('|')]
         if len(cells) < 3 or cells[0] in ('', 'Track') or set(cells[0]) <= set('-: '):
             continue
-        tracks.append(Track(cells[0], [int(x) for x in re.findall(r'\d+', cells[1])], cells[2]))
+        tracks.append(Track(cells[0], [int(x) for x in re.findall(r'\d+', cells[1])]))
     return tracks
 
 
@@ -118,8 +116,6 @@ def _goals(prose):
 def parse(path):
     text = open(path, encoding='utf-8').read().replace('\r\n', '\n')
     plan = Plan(path=path)
-    m = re.search(r'^# (.+)$', text, re.M)
-    plan.title = m.group(1).strip() if m else ''
     m = re.search(r'^\*\*Branch:\*\*\s*(\S+)', text, re.M)
     plan.branch = m.group(1).strip('`') if m else None
     plan.prose = strip_fences(text)

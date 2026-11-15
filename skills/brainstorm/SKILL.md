@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Stage 1 of 3. Use when the user wants to build or change something: classify the work, ask only what changes the design, show mockups for visual work, write the one plan document, get the one approval, hand to maktub:execute.
+description: Stage 1 of 3. Use when the user wants to build or change something: classify the work, design it, write the one plan, get the one approval.
 ---
 
 # Stage 1 of 3: brainstorm
@@ -10,25 +10,23 @@ You are the architect. Every design decision is yours or the user's; implementer
 
 ## Pages, not chat
 After the context step, chat holds only questions and gates, one or two lines each.
-Everything the user reads (mockups, approaches, designs, the plan) is a file opened beside the conversation with `$P/scripts/show <file>`.
-Working pages go in `.maktub/notes/` (git-ignored). Never put a design into chat.
+Everything the user reads (mockups, approaches, designs, the plan) is a file shown with `$P/scripts/show <file>`. Working pages go in `.maktub/notes/` (git-ignored).
 
 ## 1. Context
 Read docs/NOW.md and docs/PROJECT.html when present. Skim `git log --oneline -20`.
 
 ## 2. Classify, silently
-- `spike`: a feasibility question. The output is an answer, not code that is kept.
+- `spike`: a feasibility question. The output is an answer, not kept code.
 - `bounded`: a change to a flow that already exists in this repo.
 - `architectural`: a new project or subsystem, or a change to how pieces fit together.
 Heavier when in doubt. Say `Class: <class>` on one line and continue; never ask whether it is right.
 
 ## 3. Questions
-Ask only what changes the design. Independent questions go together in one AskUserQuestion call, at most four.
-Find out yourself whatever the code can tell you.
+Ask only what changes the design and the code cannot tell you. Independent questions go in one AskUserQuestion call, at most four.
 
 ## 4. Mockups, for visual work
-When the user will look at the result (a screen, a page, a component, a layout), in the bounded and architectural classes, before any design is written:
-1. Write `.maktub/notes/<slug>-mockups.html`: one self-contained page with two to four options side by side, labelled A, B, C, D, each with realistic content.
+When the user will look at the result (a screen, a page, a component, a layout) and the class is not spike, before any design is written:
+1. Write `.maktub/notes/<slug>-mockups.html`: one self-contained page with two to four options side by side, labelled A to D, each with realistic content.
 2. Show it. Gate: "Mockups are open beside this. A, B, C, or a mix?"
 3. The picked option is the design's visual reference.
 
@@ -40,18 +38,18 @@ When the user will look at the result (a screen, a page, a component, a layout),
 ## 6. Bounded
 1. Write `.maktub/notes/<slug>-design.md`: approach, files touched, test cases. Show it.
 2. Gate: "Design is open beside this. Yes, or what to change?"
-3. On a yes: implement it yourself when that is quicker than briefing someone. Otherwise dispatch one implementer with the Agent tool, with the design note as its brief and the model chosen as in step 8, then read its diff.
+3. On a yes: implement it yourself when that is quicker than briefing someone. Otherwise dispatch one Agent with the design note as its brief and the model chosen as in step 8, then read its diff.
 4. Run the tests of the touched code, not the suite. Commit. Stop.
 
 ## 7. Architectural: approaches
-Only when two or more designs are viable and differ in a way the user would care about: write `.maktub/notes/<slug>-approaches.md` with the recommendation first, the trade-offs, and a Mermaid sketch where a picture says it faster. Show it.
+Only when two or more viable designs differ in a way the user would care about: write `.maktub/notes/<slug>-approaches.md` with the recommendation first, the trade-offs, and a Mermaid sketch where a picture says it faster. Show it.
 Gate: "Approaches are open beside this. A (recommended), B, or C?" Otherwise pick and continue.
 
 ## 8. Architectural: the plan
 The plan is the design and the task list in one file: `docs/plans/<date>-<slug>.md`, started from `$P/templates/plan.md`. Write it whole, then show it.
-- `**Suite:**`: the project's full test command.
+- `**Suite:**`: the project's full test command, for every platform the plan touches.
 - `## Goal`: one to four outcomes the user can check.
-- `## Design`: a Mermaid figure with real names and a numbered caption, a components table, and how the parts call each other. Add a sequence diagram when there is a flow and a state diagram for a state machine.
+- `## Design`: a Mermaid figure with real names and a numbered caption, a components table, and how the parts call each other. Add a sequence diagram for a flow and a state diagram for a state machine.
 - `## Interfaces`: exact names, signatures, formats and messages.
 - `## Constraints`: numbered one-line rules with exact values.
 - `## Review focus`: at most five lines, each an input or condition no test exercises and the behaviour a reasonable person expects.
@@ -70,7 +68,7 @@ Tracks:
 
 ## 9. Check the plan
 1. Run `$P/scripts/plan-lint <plan>` and fix until it prints nothing.
-2. Read it as an implementer who knows nothing else: no placeholder, no decision left open, no two sections that disagree, every Goal and Interface covered by a task, names and signatures the same everywhere.
+2. Read it as an implementer who knows nothing else: no placeholder, no open decision, no two sections that disagree, every Goal and Interface covered by a task, names and signatures the same everywhere.
 3. Set the plan's row in docs/NOW.md (created from `$P/templates/NOW.md` when missing): path, stage `designing`, branch, today's date. Commit the plan and NOW.md.
 
 ## 10. Approval
@@ -78,4 +76,4 @@ Show the plan. Gate: "Plan at <path> is open beside this: <n> tasks in <k> track
 - On changes: edit the plan, repeat step 9, ask again.
 - On approval:
   1. When `GHOSTTWRITER_SURFACE` is set: `gtw goal add "<bullet>"` for each `## Goal` bullet. Add no other goals for this work.
-  2. Invoke `maktub:execute` with the plan path. It starts the run without asking anything.
+  2. Invoke `maktub:execute` with the plan path.

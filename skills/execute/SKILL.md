@@ -1,6 +1,6 @@
 ---
 name: execute
-description: Stage 2 of 3. Use when a plan is approved: launch the Workflow engine without asking, decide any halt, verify the final fix, then present the ship gate and hand to maktub:ship.
+description: Stage 2 of 3. Use when a plan is approved: run it with the Workflow engine, decide any halt, present the ship gate.
 ---
 
 # Stage 2 of 3: execute
@@ -10,33 +10,36 @@ The plan was approved, so nothing here asks the user before the run starts.
 
 ## 1. Set up
 1. `$P/scripts/plan-lint <plan>` must print nothing. Otherwise return to `maktub:brainstorm`.
-2. `branch` is the plan's `**Branch:**` line. `WS=$($P/scripts/workspace <plan>)`.
-3. If `git worktree list` has no `$WS/wt/plan`: `git worktree add $WS/wt/plan -b <branch>` (no `-b` when the branch exists). From here on the plan is the copy inside `$WS/wt/plan`.
-4. `$WS/progress.md` is the ledger. When missing, create it with `# maktub ledger: <plan>` and `base: <git -C $WS/wt/plan rev-parse HEAD>`.
+2. `branch` is the plan's `**Branch:**` line. `WS=$($P/scripts/workspace <plan>)`. `W=$WS/wt/$(basename $WS)`, or `$WS/wt/plan` when an earlier run made that.
+3. If `git worktree list` has no `$W`: `git worktree add $W -b <branch>` (no `-b` when the branch exists). From here on the plan is the copy inside `$W`.
+4. `$WS/progress.md` is the ledger. When missing, create it with `# maktub ledger: <plan>` and `base: <git -C $W rev-parse HEAD>`.
 5. `T=$($P/scripts/tracks <plan> --briefs)`.
 6. `agentType`: the agent in `~/.claude/agents/*.md` whose description names this repo, else null.
 7. Set the plan's NOW row to stage `executing` and commit it on the plan branch.
 
 ## 2. Launch
-Call the Workflow tool with `name: maktub:engine` (when the name is not found, `scriptPath: $P/workflows/engine.js`) and these args, every path absolute:
-`{plan, worktree: $WS/wt/plan, branch, base, pluginRoot: $P, suite: T.suite, tracks: T.tracks, agentType}`
-At most three tracks run at once. Add `maxTracks` only when the user has asked for a different number.
+Call the Workflow tool with `name: maktub:engine` (name not found: `scriptPath`, a copy of `$P/workflows/engine.js` in `$WS`) and these args, every path absolute:
+`{plan, worktree: $W, branch, base, pluginRoot: $P, suite: "$P/scripts/tracks --suite <plan>", tracks: T.tracks, agentType}`
+Four tracks run at once. Add `maxTracks` only when the user or the project sets another number.
+Launch the engine unedited: its models, the Fable branch review included, override a project's subagent model rule.
 Append `run: <id>` to the ledger.
 
 ## 3. When the run returns
 Append to the ledger one line per task (`Task N: <status> <commits>`), per review (`Track <name>: reviewed, fixed in <commits>: <finding> | <finding>`) and per halt (`Halted: <track> <task>: <question>`), then `Merged` and `Branch review: <status>` when present.
 
 A halt is yours to decide:
-- Answer from the plan when the plan settles it. When the plan was wrong, amend it and commit.
-- Ask the user only for a decision that is theirs. Gate: the track, the task and the exact question. When `GHOSTTWRITER_SURFACE` is set, also `gtw note "<question>"`.
-- A `setup` halt: run `$P/scripts/tracks <plan> --create` in `$WS/wt/plan`.
-- `merge.status` is `conflict`: resolve it in `$WS/wt/plan` and commit.
+- Answer from the plan when it settles it. When the plan was wrong, amend it.
+- Ask the user only for a decision that is theirs. Gate: the track, the task, the exact question. When `GHOSTTWRITER_SURFACE` is set, also `gtw note "<question>"`.
+- A `setup` halt: run `$P/scripts/tracks <plan> --create` in `$W`.
+- `merge.status` is `conflict`: resolve it in `$W` and commit.
+- Whenever the plan changes, mid-run included, repeat steps 1.1 and 1.5 (lint, briefs) and commit: a brief is read when its task starts.
 
 Then relaunch with the same call plus, from the ledger, `done: [complete task numbers]`, `reviewed: [reviewed track names]`, `fixed: [the findings on those Track lines]`, `merged: true` once the merge is on the branch, `answers: {"<task number or track name>": "<answer>"}`, and `resumeFromRunId` when the run id is from this session.
+A track halted at its review is reviewed again against the amended plan; its fixer reads the briefs, so an answer need not restate the ruling.
 
 ## 4. Final review
-- `approved` (the engine approves only with no finding and `suite: pass`): continue.
-- `fixed`: read `git diff <fix.base>..<fix.head>` and confirm every finding is addressed and `fix.tests` shows the suite passing. Fix anything left yourself, then run the suite once.
+- `approved`: continue.
+- `fixed`: read `git diff <fix.base>..<fix.head>` and confirm every finding is addressed and `fix.tests` shows the suite passing. Fix anything left yourself, then run `$P/scripts/tracks --suite <plan>` once.
 - `needs_fixes`: decide each finding, and a failing `suite`, as you would a halt.
 
 When `GHOSTTWRITER_SURFACE` is set and the review stands approved: `gtw goal done <n>` for each of the plan's goals.

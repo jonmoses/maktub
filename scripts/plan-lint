@@ -72,6 +72,9 @@ def lint(path):
         out.append('E9 plan: no **Suite:** line')
     if not 1 <= len(p.goals) <= 4:
         out.append(f'E12 plan: ## Goal has {len(p.goals)} bullets, expected 1 to 4')
+    for name in ('Constraints', 'Review focus'):
+        if not re.search(rf'^## {name}[ \t]*$', header, re.M):
+            out.append(f'E13 plan: no ## {name} heading')
     return out
 
 

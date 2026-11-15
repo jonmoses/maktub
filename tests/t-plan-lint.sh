@@ -43,6 +43,14 @@ awk '!m && /^\*\*Model:\*\*/ {print "**Model:**"; m=1; next} !t && /^\*\*Test:\*
 out=$(lint "$TMP/empty.md"); assert_eq 1 $? "empty Model and Test exit 1"
 assert_contains "$out" "E11 task 1: model (empty) is not one of sonnet, opus-low, opus-medium" "E11 empty model"
 assert_contains "$out" "E8 task 1: Test is empty" "E8 empty test"
+grep -v '^## Review focus' "$FIX/valid.md" > "$TMP/nofocus.md"
+out=$(lint "$TMP/nofocus.md"); assert_eq 1 $? "a lost Review focus heading exits 1"
+assert_eq "E13 plan: no ## Review focus heading" "$out" "E13 names the lost heading"
+sed 's/^## Review focus$/## Review Focus/' "$FIX/valid.md" | grep -v '^## Design' > "$TMP/nodesign.md"
+out=$(lint "$TMP/nodesign.md")
+assert_eq "E13 plan: no ## Review focus heading" "$out" "E13 is exact about the spelling and lets a plan go without ## Design"
+{ grep -v '^## Constraints' "$FIX/valid.md"; printf '\n```\n## Constraints\n```\n'; } > "$TMP/fcons.md"
+out=$(lint "$TMP/fcons.md"); assert_eq "E13 plan: no ## Constraints heading" "$out" "E13 ignores a fenced heading and one after the tasks"
 lint "$TMP/nope.md" >/dev/null; assert_eq 2 $? "missing plan exits 2"
 lint >/dev/null; assert_eq 2 $? "usage exits 2"
 report

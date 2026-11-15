@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Print a plan's tracks as JSON; --create adds track worktrees, --briefs writes the briefs."""
+"""Print a plan's tracks as JSON; --create adds track worktrees, --briefs writes the briefs.
+--suite runs the Suite command, one run at a time per repository."""
+import fcntl
 import json
 import os
 import subprocess
@@ -22,10 +24,10 @@ def fail(msg):
 
 
 def main(argv):
-    create, briefs = '--create' in argv, '--briefs' in argv
-    argv = [a for a in argv if a not in ('--create', '--briefs')]
+    create, briefs, suite = '--create' in argv, '--briefs' in argv, '--suite' in argv
+    argv = [a for a in argv if a not in ('--create', '--briefs', '--suite')]
     if len(argv) != 1:
-        print('usage: tracks PLAN [--create] [--briefs]', file=sys.stderr)
+        print('usage: tracks PLAN [--create] [--briefs] [--suite]', file=sys.stderr)
         return 2
     plan = argv[0]
     p = pl.parse(plan)
@@ -33,14 +35,27 @@ def main(argv):
         return fail(f'{plan}: no **Branch:** line')
     root = pl.repo_root(plan)
     ws = sh('bash', os.path.join(HERE, 'workspace'), plan).stdout.strip()
+    if suite:
+        lock = open(ws + '/../suite.lock', 'w')
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print('suite: waiting for another run in this repository', file=sys.stderr, flush=True)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        rc = subprocess.run(p.suite, shell=True, cwd=root).returncode
+        print(f'suite: exit {rc}', flush=True)
+        return rc
     models = {t.n: t.model for t in p.tasks}
+    wt = os.path.join(ws, 'wt')
     tracks = []
     for tr in p.tracks:
         k = pl.kind(tr.name)
+        old = os.path.join(wt, tr.name)
         tasks = [{'n': n, 'model': models.get(n), 'brief': os.path.join(ws, f'task-{n}-brief.md')} for n in tr.tasks]
         tracks.append({'name': tr.name, 'kind': k, 'tasks': tasks,
                        'branch': p.branch if k != 'parallel' else f'{p.branch}--{tr.name}',
-                       'worktree': root if k != 'parallel' else os.path.join(ws, 'wt', tr.name)})
+                       'worktree': root if k != 'parallel' else old if os.path.isdir(old)
+                       else f'{wt}/{os.path.basename(ws)}-{tr.name}'})
     if create:
         known = sh('git', '-C', root, 'worktree', 'list', '--porcelain').stdout
         registered = {os.path.realpath(l[9:]) for l in known.splitlines() if l.startswith('worktree ')}
@@ -63,7 +78,7 @@ def main(argv):
             r = sh('bash', os.path.join(HERE, 'task-brief'), plan, str(t.n))
             if r.returncode:
                 return fail(r.stderr.strip())
-    print(json.dumps({'branch': p.branch, 'suite': p.suite, 'goals': p.goals, 'tracks': tracks}))
+    print(json.dumps({'branch': p.branch, 'goals': p.goals, 'tracks': tracks}))
     return 0
 
 
