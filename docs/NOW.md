@@ -4,7 +4,7 @@
 | Spec or plan | Stage | Branch | Since |
 |---|---|---|---|
 | docs/plans/2026-10-08-maktub-v1.md | review | maktub-v1 | 2026-10-08 |
-| docs/specs/2026-11-14-lean-maktub.html | approved | master | 2026-11-14 |
+| docs/plans/2026-11-14-lean-maktub.md | planned | lean-maktub | 2026-11-14 |
 
 ## Waiting to deploy
 Nothing.
