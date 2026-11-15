@@ -21,4 +21,8 @@ assert_contains "$(cat /Users/jonmoses/.claude/CLAUDE.md 2>/dev/null)" "Developm
 assert_eq "" "$(git ls-files | grep __pycache__)" "no bytecode is tracked"
 rm -rf scripts/__pycache__; python3 scripts/plan-lint "$plan" >/dev/null; python3 scripts/tracks "$plan" >/dev/null
 [ ! -d scripts/__pycache__ ]; assert_eq 0 $? "the scripts write no bytecode into the plugin"
+for w in "maktub:execute" "Stage 3" "gtw" "one plan document" "Ship: merge, PR, or not yet?"; do assert_contains "$r" "$w" "README mentions $w"; done
+for w in "maktub:plan" "Engine A" "Engine B" "adjudicator" "docs/specs" "376"; do assert_not_contains "$r" "$w" "README no longer mentions $w"; done
+assert_contains "$r" "it classifies the work, writes the plan and leads to maktub:execute and maktub:ship." "README has the new CLAUDE.md paragraph"
+assert_not_contains "$(cat .claude-plugin/plugin.json)" "HTML spec" "plugin description is current"
 report
