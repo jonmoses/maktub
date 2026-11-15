@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean Maktub</title>
+<meta name="spec-status" content="draft">
+<meta name="spec-date" content="2026-11-14">
+<style>
+:root{--bg:#fff;--fg:#1b1b1b;--muted:#6b6b6b;--line:#d9d9d9;--accent:#1f7a4d;--code:#f4f4f4}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#e8e8e8;--muted:#9a9a9a;--line:#333;--accent:#5fc08c;--code:#1d1d1d}}
+body{margin:0;padding:1rem;font:16px/1.55 system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--bg)}
+main{max-width:64rem;margin:0 auto}
+header{border-bottom:1px solid var(--line);margin-bottom:1.5rem;padding-bottom:.75rem}
+h1{font-size:1.8rem;margin:.2rem 0}h2{font-size:1.3rem;margin:2.2rem 0 .6rem;padding-top:.4rem;border-top:1px solid var(--line)}h3{font-size:1.05rem;margin:1.4rem 0 .4rem}
+.meta{color:var(--muted);font-size:.9rem}
+nav{font-size:.9rem;color:var(--muted)}nav a{margin-right:.8rem;color:var(--accent);text-decoration:none}
+table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.93rem}th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:var(--code)}
+pre{background:var(--code);padding:.75rem;overflow-x:auto;font-size:.86rem;line-height:1.4}code{font-size:.9em}
+pre.mermaid{background:transparent;padding:0}
+figure{margin:1.2rem 0}figcaption{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+ol li,ul li{margin:.25rem 0}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Lean Maktub</h1>
+<p class="meta">Design spec · 2026-11-14 · status: draft</p>
+<nav id="toc"></nav>
+</header>
+
+<section id="goal">
+<h2>1. Goal</h2>
+<p>Maktub becomes a three-stage workflow in which the Fable 5.2 session is the architect: it makes every design decision, writes one document that leaves implementers no decisions, and reviews the result. Sonnet 5.5 and Opus 5.5 at low or medium effort do the implementation. The same feature should cost fewer tokens, fewer agents and fewer prompts than it does today, and the plugin itself gets smaller.</p>
+<table>
+<tr><th>Measure</th><th>Today</th><th>Target</th></tr>
+<tr><td>Skills and contracts, bytes</td><td>26,454</td><td>at most 18,000</td></tr>
+<tr><td>Everything shipped (skills, contracts, workflows, scripts, templates), bytes</td><td>66,655</td><td>at most 50,000</td></tr>
+<tr><td><code>workflows/engine.js</code></td><td>126 lines, 10,393 bytes</td><td>at most 80 lines, 7,000 bytes</td></tr>
+<tr><td>Agents for a plan of 12 tasks in 5 tracks</td><td>about 46</td><td>20, and at most 24 when every reviewed track needs a fix</td></tr>
+<tr><td>Of those, agents on Fable</td><td>about 13</td><td>1</td></tr>
+<tr><td>Documents written and approved per feature</td><td>2 (spec, plan)</td><td>1 (plan)</td></tr>
+<tr><td>Prompts between approving the plan and the first agent starting</td><td>2</td><td>0</td></tr>
+<tr><td>Full-suite runs per plan</td><td>one per task, plus one at the merge</td><td>1, or 2 when the branch review finds something</td></tr>
+<tr><td>Tracks running at once</td><td>all of them</td><td>2 unless raised</td></tr>
+</table>
+</section>
+
+<section id="context">
+<h2>2. Context</h2>
+<p>A month of use produced 12 run ledgers covering 144 tasks. They show where the cost goes:</p>
+<ul>
+<li>112 tasks passed review with no fix round, 28 needed one, and none reached the three-round cap.</li>
+<li>The adjudicator made 320 rulings on the top tier. 209 were dismissals, and 139 concerned only a reviewer not rerunning the full suite.</li>
+<li>533 minor findings were logged and deferred.</li>
+<li>3 halts occurred in 12 runs.</li>
+</ul>
+<p>Three complaints from use:</p>
+<ul>
+<li>After the user picks an engine at the plan gate, the execute stage asks "Proceed, or change a tier or the engine?" before it starts.</li>
+<li>Every implementer runs the full suite before finishing, so several tracks run it at once and exhaust the machine.</li>
+<li>The workflow feels slow and heavier than Opus 5.5 needs.</li>
+</ul>
+<p>Decisions already taken with the owner: one review per track; no adjudicator; no Engine A; no minor findings; one document in place of spec and plan; Ghosttwriter used when present with <code>scripts/show</code> kept as the fallback; visual work starts with mockups; the Workflow script stays as the only orchestrator (approach A).</p>
+</section>
+
+<section id="architecture">
+<h2>3. Architecture</h2>
+<figure>
+<pre class="mermaid">
+flowchart TB
+  U([Owner]) --> B[skills/brainstorm: Fable session designs and writes the plan]
+  B --> P[docs/plans/date-slug.md]
+  B -. pages and goals .-> G[scripts/show, gtw]
+  P --> X[skills/execute]
+  X --> L[scripts/plan-lint, scripts/tracks --briefs]
+  X --> E[workflows/engine.js]
+  E --> I[implementer per task: sonnet, opus-low or opus-medium]
+  E --> R[track reviewer: opus-medium]
+  E --> M[integrator: opus-medium]
+  E --> BR[branch reviewer: fable, runs the suite once]
+  I -. read .-> C[contracts: implementer, reviewer, integrator]
+  R -. read .-> C
+  I --> W[(git: plan branch, one worktree per parallel track)]
+  E -- halts and the result table --> X
+  X --> S[skills/ship]
+</pre>
+<figcaption>Figure 1. The Fable session appears twice only: writing the plan, and deciding halts and the result that engine.js hands back. Everything between is on cheaper models.</figcaption>
+</figure>
+<p>The principle that decides where things live: judgment belongs to the Fable session and to the plan it writes; sequencing, the parallel cap and model selection belong to <code>engine.js</code>; agents receive a brief that needs no decisions and return a small JSON block. Nothing an agent needs is pasted into a prompt when it can be read from a file.</p>
+<p>There are three stages: <code>brainstorm</code> (stage 1), <code>execute</code> (stage 2), <code>ship</code> (stage 3). <code>debug</code> stays outside the stages. The <code>plan</code> skill is deleted; its rules move into <code>brainstorm</code>.</p>
+</section>
+
+<section id="data-flow">
+<h2>4. Data flow</h2>
+<figure>
+<pre class="mermaid">
+sequenceDiagram
+  actor O as Owner
+  participant F as Fable session
+  participant E as engine.js
+  participant I as Implementer
+  participant R as Track reviewer
+  participant B as Branch reviewer
+  O->>F: what to build
+  F->>O: questions, mockups when visual, approaches when there is a real choice
+  F->>O: the plan, open beside the conversation
+  O->>F: approve
+  F->>E: launch, no further prompt
+  loop each task of a track
+    E->>I: brief path, worktree
+    I->>E: status, commits, deviations
+  end
+  E->>R: the track's range and briefs
+  R->>E: findings
+  opt findings
+    E->>I: fix these findings
+  end
+  E->>B: merged branch, suite command
+  B->>E: findings, suite result
+  E->>F: tasks, reviews, halts, final review
+  F->>O: status table, "Ship: merge, PR, or not yet?"
+</pre>
+<figcaption>Figure 2. One approval from the owner starts the run, and the next thing the owner sees is the ship gate, unless a track halts.</figcaption>
+</figure>
+<figure>
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> implementing
+  implementing --> implementing: next task
+  implementing --> halted: BLOCKED, NEEDS_CONTEXT or no return
+  implementing --> reviewing: last task done
+  reviewing --> reviewed: no findings
+  reviewing --> fixing: findings
+  reviewing --> halted: a finding marked plan_conflict, or no return
+  fixing --> reviewed: DONE
+  fixing --> halted: BLOCKED or no return
+  reviewed --> [*]
+  halted --> [*]
+</pre>
+<figcaption>Figure 3. The life of one track. A halted track stops; the other tracks finish, then the run returns to the Fable session with the question.</figcaption>
+</figure>
+<p>Order of a run: the foundation track; then the parallel tracks, at most <code>maxTracks</code> at once; then the integrator merges the track branches; then the integration track; then the branch review. A track is reviewed when its last task is done, with two exceptions: the integration track is never reviewed on its own, because the branch review follows it directly, and the foundation track is not reviewed when it is the plan's only track.</p>
+<p>A halt is the Fable session's to decide. It answers from the plan when the plan settles the question, amends the plan when the plan was wrong, and asks the owner only for a decision that is the owner's. It then relaunches with the answer.</p>
+</section>
+
+<section id="components">
+<h2>5. Components</h2>
+<table>
+<tr><th>Component</th><th>Responsibility</th><th>Budget</th><th>Depends on</th></tr>
+<tr><td><code>skills/brainstorm/SKILL.md</code></td><td>Classify, ask, show mockups and approaches, write and lint the plan, get the one approval, set goals, hand to execute</td><td>110 lines</td><td>scripts/show, scripts/plan-lint, templates/plan.md</td></tr>
+<tr><td><code>skills/execute/SKILL.md</code></td><td>Set up the branch and worktree, launch engine.js without a prompt, decide halts, verify the final fix, present the ship gate</td><td>50 lines</td><td>scripts/tracks, workflows/engine.js</td></tr>
+<tr><td><code>skills/ship/SKILL.md</code></td><td>Bring project docs up to date, delete the plan, merge or open a PR, clean up</td><td>45 lines</td><td>templates/project.html, NOW.md, BACKLOG.md</td></tr>
+<tr><td><code>skills/debug/SKILL.md</code></td><td>Reproduce, isolate, one hypothesis, failing test, fix</td><td>25 lines</td><td>none</td></tr>
+<tr><td><code>contracts/implementer.md</code></td><td>How to carry out a brief or a findings list, and what to return</td><td>40 lines</td><td>none</td></tr>
+<tr><td><code>contracts/reviewer.md</code></td><td>How to review a track or a branch, and what to return</td><td>40 lines</td><td>scripts/review-package</td></tr>
+<tr><td><code>contracts/integrator.md</code></td><td>How to merge the track branches, and what to return</td><td>20 lines</td><td>none</td></tr>
+<tr><td><code>workflows/engine.js</code></td><td>Run the tracks, cap the parallelism, pick each agent's model, collect the result</td><td>80 lines, 7,000 bytes</td><td>contracts, scripts/tracks, scripts/review-package</td></tr>
+<tr><td><code>scripts/planlib.py</code>, <code>scripts/plan-lint</code></td><td>Parse and check the plan</td><td>no larger than today</td><td>none</td></tr>
+<tr><td><code>scripts/tracks</code></td><td>Print the tracks as JSON with each task's model and brief path; create worktrees; write briefs</td><td>no larger than today plus 400 bytes</td><td>planlib, task-brief, workspace</td></tr>
+<tr><td><code>scripts/task-brief</code></td><td>One task plus the plan's Constraints section in one file</td><td>no larger than today plus 300 bytes</td><td>workspace</td></tr>
+<tr><td><code>scripts/show</code></td><td>Open a page in the Ghosttwriter side pane, else as today</td><td>no larger than today plus 300 bytes</td><td>gtw, terminal-browser</td></tr>
+<tr><td><code>templates/plan.md</code></td><td>The shape of the one document</td><td>60 lines</td><td>none</td></tr>
+</table>
+<p>Deleted: <code>skills/plan/</code>, <code>contracts/adjudicator.md</code>, <code>scripts/new-spec</code>, <code>scripts/plan-graph</code>, <code>templates/spec.html</code>, <code>tests/t-new-spec.sh</code>, <code>tests/t-plan-graph.sh</code>, <code>tests/fixtures/spec-approved.html</code>, <code>tests/fixtures/spec-draft.html</code>. Unchanged: <code>scripts/workspace</code>, <code>scripts/review-package</code>, <code>templates/view.html</code>, <code>templates/project.html</code>, <code>templates/NOW.md</code>, <code>templates/BACKLOG.md</code>.</p>
+</section>
+
+<section id="interfaces">
+<h2>6. Interfaces</h2>
+<h3>6.1 The plan document</h3>
+<p>Path <code>docs/plans/&lt;date&gt;-&lt;slug&gt;.md</code>, started from <code>templates/plan.md</code>. Sections in this order:</p>
+<pre>
+# &lt;Title&gt;
+
+**Branch:** &lt;slug&gt;
+**Suite:** &lt;the project's full test command&gt;
+
+## Goal
+- &lt;an outcome the owner can check&gt;        (1 to 4 bullets)
+
+## Design
+&lt;a Mermaid figure with a numbered caption, a components table
+ (Component | Responsibility | Depends on), and how the parts call each other&gt;
+
+## Interfaces
+&lt;exact names, signatures, file formats, messages&gt;
+
+## Constraints
+1. &lt;one-line rule with exact values&gt;
+
+## Review focus
+&lt;at most five lines: an input or condition no test exercises, and the expected behaviour&gt;
+
+## Out of scope
+
+## Tracks
+| Track | Tasks | Runs |
+|---|---|---|
+
+## Task N: &lt;name&gt;
+**Track:** &lt;name&gt;
+**Model:** sonnet | opus-low | opus-medium
+**Depends on:** none | Task a, Task b
+**Files:**
+- Create: exact/path
+- Modify: exact/path
+- Test: exact/path
+**Interfaces:**
+- Produces: `name(signature)`
+- Consumes: `name` from an earlier task, or none
+**Test:** `&lt;a command that runs only this task's tests&gt;`
+
+&lt;What to build: every name, path, value and message exact.
+ Test cases: one line each, the input and the expected result.
+ Code only where the algorithm is the point.&gt;
+</pre>
+<p>A task carries no numbered steps and no commit line. The implementer contract holds the test-first cycle once, and the commit message is <code>Task N: &lt;name&gt;</code>.</p>
+<p>How the session picks <code>**Model:**</code>: <code>sonnet</code> when the brief gives the code or the change is mechanical; <code>opus-low</code> for ordinary logic within one module; <code>opus-medium</code> when the task spans modules, touches concurrency, migrations or security, or the brief leaves an algorithm to the implementer.</p>
+
+<h3>6.2 planlib and plan-lint</h3>
+<ul>
+<li><code>planlib.FIELDS = ('Track', 'Model', 'Depends on', 'Files', 'Interfaces', 'Test')</code>.</li>
+<li><code>planlib.MODELS = ('sonnet', 'opus-low', 'opus-medium')</code>.</li>
+<li><code>Plan</code> gains <code>suite: str</code> and <code>goals: list</code> (the bullets of <code>## Goal</code>, text only) and loses <code>spec</code> and <code>has_graph</code>.</li>
+<li><code>Task</code> gains <code>model: str</code> and <code>test: str</code> (the text of the <code>**Test:**</code> line without backticks).</li>
+<li>Lint codes E1 to E8 and E10 keep their meaning and wording.</li>
+<li><code>E9 plan: no **Suite:** line</code> replaces the spec check.</li>
+<li><code>E11 task N: model X is not one of sonnet, opus-low, opus-medium</code>.</li>
+<li><code>E12 plan: ## Goal has K bullets, expected 1 to 4</code>.</li>
+</ul>
+
+<h3>6.3 scripts/tracks PLAN [--create] [--briefs]</h3>
+<pre>
+{"branch": "slug", "suite": "pnpm test", "goals": ["..."],
+ "tracks": [{"name": "foundation", "kind": "foundation", "branch": "slug", "worktree": "/abs/path",
+             "tasks": [{"n": 1, "model": "sonnet", "brief": "/abs/ws/task-1-brief.md"}]}]}
+</pre>
+<p><code>--create</code> is unchanged. <code>--briefs</code> writes every task's brief with <code>scripts/task-brief</code> before printing. <code>kind</code>, <code>branch</code> and <code>worktree</code> are computed as today.</p>
+
+<h3>6.4 scripts/task-brief PLAN N [OUT]</h3>
+<p>The output file holds the task's section, one blank line, then the plan's <code>## Constraints</code> section with its heading. The implementer reads this one file and its contract, nothing else.</p>
+
+<h3>6.5 engine.js</h3>
+<p>Arguments, every path absolute:</p>
+<pre>
+{plan, worktree, branch, base, pluginRoot, suite, tracks,   // tracks exactly as scripts/tracks prints them
+ agentType,                                                 // a project agent's name, or null
+ maxTracks,                                                 // optional; 2 when absent
+ done: [task numbers], reviewed: [track names], merged: bool,   // optional; work to skip on a relaunch
+ answers: {"&lt;task number or track name&gt;": "&lt;answer&gt;"}}        // optional
+</pre>
+<p>Models, fixed in the script:</p>
+<table>
+<tr><th>Agent</th><th>Label</th><th>Model</th><th>Effort</th></tr>
+<tr><td>Implementer of task N</td><td><code>implement N</code></td><td colspan="2">the task's <code>model</code>: <code>sonnet</code> is model sonnet with no effort set; <code>opus-low</code> is opus, low; <code>opus-medium</code> is opus, medium</td></tr>
+<tr><td>Worktree setup</td><td><code>create track worktrees</code></td><td>sonnet</td><td>low</td></tr>
+<tr><td>Track reviewer</td><td><code>review &lt;track&gt;</code></td><td>opus</td><td>medium</td></tr>
+<tr><td>Track fixer</td><td><code>fix &lt;track&gt;</code></td><td>opus</td><td>medium</td></tr>
+<tr><td>Integrator</td><td><code>integrate</code></td><td>opus</td><td>medium</td></tr>
+<tr><td>Branch reviewer</td><td><code>branch review</code></td><td>fable</td><td>not set</td></tr>
+<tr><td>Branch fixer</td><td><code>branch fix</code></td><td>opus</td><td>medium</td></tr>
+</table>
+<p><code>agentType</code>, when not null, is passed to every agent together with the model and effort above.</p>
+<p>Dispatch prompts, one item per line, lines in this order, a line omitted when its value is absent:</p>
+<pre>
+Implement Task N of &lt;plan&gt;.
+Contract: &lt;pluginRoot&gt;/contracts/implementer.md. Read it first.
+Brief: &lt;brief&gt;. Your requirements; exact values verbatim.
+Worktree: &lt;track worktree&gt;
+Answer to your earlier question: &lt;answers[N]&gt;
+Return only the contract's return block.
+
+Review track &lt;name&gt; of &lt;plan&gt;.
+Contract: &lt;pluginRoot&gt;/contracts/reviewer.md. Read it first.
+Briefs: &lt;the track's brief paths, comma separated&gt;
+Worktree: &lt;track worktree&gt;
+Range: run &lt;pluginRoot&gt;/scripts/review-package &lt;plan&gt; &lt;from&gt; HEAD and read the file it prints.
+Deviations the implementers reported: &lt;joined with " | ", or none&gt;
+Return only the contract's return block.
+
+Fix the review findings on track &lt;name&gt; of &lt;plan&gt;.
+Contract: &lt;pluginRoot&gt;/contracts/implementer.md. Read it first.
+Worktree: &lt;track worktree&gt;
+Findings: &lt;each as "severity file:line what. Fix: fix", joined with " | "&gt;
+Answer to your earlier question: &lt;answers[track name]&gt;
+Return only the contract's return block.
+
+Integrate &lt;plan&gt;: in &lt;worktree&gt; merge into &lt;branch&gt;, in this order: &lt;track branches&gt;.
+Contract: &lt;pluginRoot&gt;/contracts/integrator.md. Read it first.
+Return only the contract's return block.
+
+Review the whole branch &lt;branch&gt; of &lt;plan&gt;.
+Contract: &lt;pluginRoot&gt;/contracts/reviewer.md. Read it first.
+Worktree: &lt;worktree&gt;
+Range: run &lt;pluginRoot&gt;/scripts/review-package &lt;plan&gt; &lt;base&gt; HEAD and read the file it prints.
+Suite: &lt;suite&gt;. Run it once.
+Fixed after track reviews, confirm each: &lt;findings fixed in tracks, joined with " | ", or none&gt;
+Return only the contract's return block.
+
+Fix the branch review findings on &lt;branch&gt; of &lt;plan&gt;.
+Contract: &lt;pluginRoot&gt;/contracts/implementer.md. Read it first.
+Worktree: &lt;worktree&gt;
+Findings: &lt;as above&gt;
+Suite: &lt;suite&gt;. Run it once after your fixes.
+Return only the contract's return block.
+</pre>
+<p><code>&lt;from&gt;</code> in a track review is <code>&lt;base&gt;</code> for the foundation track and <code>$(git merge-base &lt;branch&gt; HEAD)</code> for a parallel track.</p>
+<p>Return value:</p>
+<pre>
+{tasks:   [{n, track, status: "complete" | "done before this run" | "halted" | "skipped: track halted", commits: [sha], deviations: [text]}],
+ reviews: [{track, findings: [text], fixed: [sha]}],
+ halted:  [{track, task: N | "review" | "fix" | "setup", question}],
+ merge:   null | {status: "merged" | "conflict", conflicts: [text]},
+ review:  null | {status: "approved" | "fixed" | "needs_fixes", findings: [text], suite: "pass" | "fail", fix: null | {base, head, commits: [sha], tests}}}
+</pre>
+<ul>
+<li>A task in <code>done</code>, a track in <code>reviewed</code>, and the merge when <code>merged</code> is true, are skipped without an agent.</li>
+<li>After any halt the run finishes the other tracks that are already allowed to run, then returns with <code>merge</code> and <code>review</code> null.</li>
+<li>A finding with <code>plan_conflict</code> true halts its track with task <code>"review"</code>, unless <code>answers</code> has an entry for that track; then every finding goes to the fixer with the answer.</li>
+<li><code>review.status</code> is <code>approved</code> with no findings, <code>fixed</code> when the branch fixer returned DONE, and <code>needs_fixes</code> otherwise.</li>
+</ul>
+
+<h3>6.6 Contract return blocks</h3>
+<pre>
+implementer: {"status": "DONE|BLOCKED|NEEDS_CONTEXT", "base": "sha", "head": "sha", "commits": ["sha"],
+              "tests": "command and result", "deviations": [], "question": null}
+reviewer:    {"findings": [{"severity": "critical|important", "file": "", "line": 0, "what": "", "fix": "", "plan_conflict": false}],
+              "suite": "pass|fail|not run"}
+integrator:  {"status": "merged|conflict", "conflicts": [{"file": "", "resolution": ""}]}
+</pre>
+<ul>
+<li>The implementer writes no report file. What it would have reported goes in <code>deviations</code>.</li>
+<li>The implementer writes the failing tests first from the brief's test cases, sees them fail, implements, sees them pass, and commits as <code>Task N: &lt;name&gt;</code>. It runs the brief's <code>**Test:**</code> command and never the full suite, unless its dispatch has a <code>Suite:</code> line.</li>
+<li>The reviewer writes no findings file and reports no minor findings, strengths or cannot-verify lines. In a track review it runs each brief's <code>**Test:**</code> command once. It runs the full suite only when its dispatch has a <code>Suite:</code> line, and a failure there is a critical finding.</li>
+<li><code>plan_conflict</code> is true when the brief itself contradicts the plan's Design, Interfaces or Constraints.</li>
+<li>The integrator merges and resolves conflicts. It runs no tests.</li>
+</ul>
+
+<h3>6.7 scripts/show FILE</h3>
+<p>When <code>GHOSTTWRITER_SURFACE</code> is set, <code>MAKTUB_NO_OPEN</code> is not, and <code>gtw</code> is on PATH: run <code>gtw show &lt;absolute path of FILE&gt; --pane</code>; when it exits 0, print that absolute path and exit 0 without rendering markdown. In every other case, and when <code>gtw show</code> fails, behave exactly as today.</p>
+
+<h3>6.8 Ghosttwriter calls in the skills</h3>
+<p>Every call is made only when <code>GHOSTTWRITER_SURFACE</code> is set.</p>
+<table>
+<tr><th>When</th><th>Call</th></tr>
+<tr><td>brainstorm, on plan approval</td><td><code>gtw goal add "&lt;bullet&gt;"</code> for each <code>## Goal</code> bullet; no other goals are added for this work</td></tr>
+<tr><td>execute, a halt that needs the owner</td><td><code>gtw note "&lt;the question&gt;"</code></td></tr>
+<tr><td>execute, final review approved, or fixed and verified by the session</td><td><code>gtw goal done &lt;n&gt;</code> for each of the plan's goals</td></tr>
+<tr><td>ship, after the merge or the PR</td><td><code>gtw note ""</code>, then <code>gtw status done</code></td></tr>
+</table>
+
+<h3>6.9 Gates</h3>
+<table>
+<tr><th>Stage</th><th>Gate</th><th>What follows a yes</th></tr>
+<tr><td>brainstorm, visual work</td><td>"Mockups are open beside this. A, B, C, or a mix?"</td><td>The picked option becomes the visual reference of the design</td></tr>
+<tr><td>brainstorm, a real choice between designs</td><td>"Approaches are open beside this. A (recommended), B, or C?"</td><td>The plan is written</td></tr>
+<tr><td>brainstorm, plan written</td><td>"Plan at &lt;path&gt; is open beside this: &lt;n&gt; tasks in &lt;k&gt; tracks, about &lt;a&gt; agents. Approve to start the run, or say what to change."</td><td>Goals are added and execute launches the engine with no further prompt</td></tr>
+<tr><td>execute, halt</td><td>Only when the decision is the owner's: the track, the task and the exact question</td><td>Relaunch with the answer</td></tr>
+<tr><td>execute, done</td><td>The status table and any open findings, then "Ship: merge, PR, or not yet?"</td><td>ship runs to the end with no further prompt</td></tr>
+</table>
+<p>The agent estimate at the plan gate is tasks + reviewed tracks + 4.</p>
+
+<h3>6.10 Skill behaviour that changes</h3>
+<ul>
+<li><strong>Questions.</strong> Brainstorm asks only what changes the design. Independent questions go together in one AskUserQuestion call, at most four.</li>
+<li><strong>Mockups.</strong> For any work the owner will look at (a screen, a page, a component, a layout), in the bounded and architectural classes, before a design is written: one self-contained file <code>.maktub/notes/&lt;slug&gt;-mockups.html</code> with two to four options side by side, labelled A, B, C, D, each with realistic content. It is shown, and the mockup gate follows.</li>
+<li><strong>Approaches.</strong> The approaches page is written only when two or more designs are viable and differ in a way the owner would care about. Otherwise the session picks and goes straight to the plan.</li>
+<li><strong>Bounded class.</strong> After the design note is approved, the session implements the change itself when it is quicker to type than to brief; otherwise it dispatches one implementer with the Agent tool (model chosen as in 6.1) with the design note as the brief. It runs the tests of the touched code, not the suite.</li>
+<li><strong>Execute.</strong> No tier, engine or proceed gate. Setup, then launch. On a return with <code>review.status</code> <code>fixed</code>, the session reads <code>git diff &lt;fix.base&gt;..&lt;fix.head&gt;</code> and confirms every finding is addressed and <code>fix.tests</code> shows the suite passing.</li>
+<li><strong>Relaunch.</strong> The same Workflow call with <code>done</code>, <code>reviewed</code>, <code>merged</code> and <code>answers</code> filled from the ledger, and <code>resumeFromRunId</code> when the run id was recorded in this session.</li>
+<li><strong>Ship.</strong> No start gate and no apply gate: merge or PR was chosen at the done gate. The backlog receives open findings and follow-ups only, and nothing is pruned. PROJECT.html's <code>#architecture</code>, <code>#components</code> and <code>#talk</code> are replaced from the plan's <code>## Design</code> section.</li>
+<li><strong>Debug.</strong> Step 6 runs the new test and the tests of the files touched, not the whole suite.</li>
+<li><strong>NOW.md stages.</strong> <code>designing</code>, <code>executing</code>, <code>review</code>.</li>
+</ul>
+</section>
+
+<section id="constraints">
+<h2>7. Constraints</h2>
+<ol>
+<li><code>cat skills/*/SKILL.md contracts/*.md | wc -c</code> is at most 18,000.</li>
+<li><code>cat skills/*/SKILL.md contracts/*.md workflows/engine.js scripts/* templates/* | wc -c</code>, excluding <code>scripts/__pycache__</code>, is at most 50,000.</li>
+<li><code>workflows/engine.js</code> is at most 80 lines and 7,000 bytes.</li>
+<li>Line budgets: brainstorm 110, execute 50, ship 45, debug 25, implementer 40, reviewer 40, integrator 20, <code>templates/plan.md</code> 60.</li>
+<li><code>tests/budget</code> enforces constraints 1 to 4 and fails when <code>skills/plan</code>, <code>contracts/adjudicator.md</code>, <code>scripts/new-spec</code>, <code>scripts/plan-graph</code> or <code>templates/spec.html</code> exists.</li>
+<li>No skill, contract or engine prompt tells a task agent to run the full suite. Only a dispatch with a <code>Suite:</code> line does, and only the branch reviewer and the branch fixer receive one.</li>
+<li><code>maxTracks</code> is 2 when the argument is absent.</li>
+<li>The only agent on Fable is the branch reviewer.</li>
+<li>Between the owner's approval of the plan and the Workflow call, no skill asks the owner anything.</li>
+<li>The plugin ships no hooks, and no skill contains CSS.</li>
+<li>Skills name no engine other than <code>workflows/engine.js</code>, and the words "Engine A" and "Engine B" appear nowhere under <code>skills/</code>.</li>
+<li><code>scripts/show</code> works without <code>gtw</code> exactly as it does today.</li>
+<li>Scripts use the Python standard library and bash only.</li>
+<li><code>tests/run</code> passes.</li>
+<li>The work is done on a branch in its own worktree; <code>master</code>, which the installed plugin loads in place, changes only at the merge.</li>
+</ol>
+</section>
+
+<section id="testing">
+<h2>8. Testing</h2>
+<table>
+<tr><th>Component</th><th>What proves it</th></tr>
+<tr><td>planlib, plan-lint</td><td><code>tests/t-planlib.sh</code> and <code>tests/t-plan-lint.sh</code> with the fixtures rewritten to the new format: <code>valid.md</code> lints clean; one fixture each triggers E9 (no Suite), E11 (bad model), E12 (no goal bullets, five goal bullets), E8 (missing Model, missing Test); a plan with a <code>**Spec:**</code> line and no spec file lints clean</td></tr>
+<tr><td>tracks</td><td><code>tests/t-tracks.sh</code>: the JSON has <code>branch</code>, <code>suite</code>, <code>goals</code>; each task is an object with <code>n</code>, <code>model</code>, <code>brief</code>; <code>--briefs</code> creates every brief file</td></tr>
+<tr><td>task-brief</td><td><code>tests/t-task-brief.sh</code>: the brief ends with the plan's Constraints section; a task with no Constraints section in the plan still produces its brief</td></tr>
+<tr><td>show</td><td><code>tests/t-show.sh</code> with a fake <code>gtw</code> on PATH: with <code>GHOSTTWRITER_SURFACE</code> set, <code>gtw show &lt;abs&gt; --pane</code> is called and no file is rendered into <code>.maktub/view</code>; with a failing <code>gtw</code>, the old path runs; with the variable unset, <code>gtw</code> is not called</td></tr>
+<tr><td>engine.js</td><td><code>tests/engine</code>, rewritten: order of phases; model and effort per label from the table in 6.5; <code>maxTracks</code> 2 by default, with three parallel tracks never more than two in flight; no track review for an only-foundation plan or for the integration track; findings lead to exactly one fix and no re-review; <code>plan_conflict</code> halts, and with an answer for the track goes to the fixer instead; BLOCKED halts and the other track finishes; <code>done</code>, <code>reviewed</code>, <code>merged</code> skip their agents; answers reach the task and the track fixer; a merge conflict stops the run; branch findings lead to one branch fix and status <code>fixed</code>; only <code>branch review</code> and <code>branch fix</code> prompts contain <code>Suite:</code>; no prompt has more than 8 lines</td></tr>
+<tr><td>skills</td><td><code>tests/t-skills.sh</code>, rewritten: three stages numbered "of 3"; no <code>skills/plan</code>; brainstorm mentions mockups, <code>scripts/plan-lint</code>, <code>templates/plan.md</code>, <code>gtw goal add</code>, <code>maktub:execute</code>; execute mentions <code>scripts/tracks</code>, <code>workflows/engine.js</code>, <code>resumeFromRunId</code>, <code>gtw note</code>, <code>maktub:ship</code> and contains neither "Proceed" nor "Engine A" nor "Engine B"; ship mentions <code>gtw status done</code>, <code>git rm</code>, <code>gh pr create</code>; the string "whole suite" appears in no skill</td></tr>
+<tr><td>contracts</td><td><code>tests/t-contracts.sh</code>: three contracts, each with "You never dispatch subagents." and a closing JSON block; implementer has <code>"deviations"</code> and no report file; reviewer has <code>"plan_conflict"</code> and none of <code>cannot_verify</code>, <code>minor</code>, <code>strengths</code></td></tr>
+<tr><td>budgets, templates</td><td><code>tests/budget</code> per constraint 5; <code>tests/templates</code> no longer checks specs and checks that <code>templates/plan.md</code> has <code>**Suite:**</code>, <code>**Model:**</code>, <code>**Test:**</code> and no graph markers</td></tr>
+</table>
+<p>Checks on the first real plan after the merge, recorded in NOW.md: the run starts with no prompt after approval; the returned table lists every task; at most two tracks run at once; the full suite runs once; the goals appear in the Ghosttwriter sidebar and are checked at the end.</p>
+</section>
+
+<section id="out-of-scope">
+<h2>9. Out of scope</h2>
+<ul>
+<li>Running old-format plans. Plans written by the current version are finished or rewritten before this branch merges; the ship step lists any that are in flight.</li>
+<li>The plugin version number and the marketplace entry.</li>
+<li>Changes to Ghosttwriter or to its plugin.</li>
+<li>The format of PROJECT.html, NOW.md and BACKLOG.md.</li>
+<li>Turning the superpowers plugin off.</li>
+<li>Any change to <code>maktub:debug</code> beyond its test step.</li>
+</ul>
+<p>Done at ship, outside the repository: the Maktub paragraph in <code>~/.claude/CLAUDE.md</code> loses its mention of <code>maktub:plan</code>, and the saved note on model tiers is replaced by the per-task models of this design.</p>
+</section>
+
+<section id="open-questions">
+<h2>10. Open questions</h2>
+<p>None.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,suppressErrorRendering:true,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'neutral'});
+document.getElementById('toc').innerHTML=[...document.querySelectorAll('section[id]')].map(s=>'<a href="#'+s.id+'">'+s.querySelector('h2').textContent.replace(/^\d+\.\s*/,'')+'</a>').join('');
+</script>
+</body>
+</html>
