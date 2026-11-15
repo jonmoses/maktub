@@ -19,7 +19,8 @@ The plan was approved, so nothing here asks the user before the run starts.
 
 ## 2. Launch
 Call the Workflow tool with `name: maktub:engine` (when the name is not found, `scriptPath: $P/workflows/engine.js`) and these args, every path absolute:
-`{plan, worktree: $WS/wt/plan, branch, base, pluginRoot: $P, suite: T.suite, tracks: T.tracks, agentType}`
+`{plan, worktree: $WS/wt/plan, branch, base, pluginRoot: $P, suite: "$P/scripts/tracks --suite <plan>", tracks: T.tracks, agentType}`
+`--suite` runs the plan's Suite command, one run at a time per repository.
 At most three tracks run at once. Add `maxTracks` only when the user has asked for a different number.
 Append `run: <id>` to the ledger.
 
@@ -27,16 +28,17 @@ Append `run: <id>` to the ledger.
 Append to the ledger one line per task (`Task N: <status> <commits>`), per review (`Track <name>: reviewed, fixed in <commits>: <finding> | <finding>`) and per halt (`Halted: <track> <task>: <question>`), then `Merged` and `Branch review: <status>` when present.
 
 A halt is yours to decide:
-- Answer from the plan when the plan settles it. When the plan was wrong, amend it and commit.
+- Answer from the plan when the plan settles it. When the plan was wrong, amend it, repeat steps 1.1 and 1.5 (lint, briefs) and commit.
 - Ask the user only for a decision that is theirs. Gate: the track, the task and the exact question. When `GHOSTTWRITER_SURFACE` is set, also `gtw note "<question>"`.
 - A `setup` halt: run `$P/scripts/tracks <plan> --create` in `$WS/wt/plan`.
 - `merge.status` is `conflict`: resolve it in `$WS/wt/plan` and commit.
 
 Then relaunch with the same call plus, from the ledger, `done: [complete task numbers]`, `reviewed: [reviewed track names]`, `fixed: [the findings on those Track lines]`, `merged: true` once the merge is on the branch, `answers: {"<task number or track name>": "<answer>"}`, and `resumeFromRunId` when the run id is from this session.
+A track halted at its review is reviewed again, against the amended plan and briefs. Its fixer reads the briefs, so an answer need not restate the ruling.
 
 ## 4. Final review
 - `approved` (the engine approves only with no finding and `suite: pass`): continue.
-- `fixed`: read `git diff <fix.base>..<fix.head>` and confirm every finding is addressed and `fix.tests` shows the suite passing. Fix anything left yourself, then run the suite once.
+- `fixed`: read `git diff <fix.base>..<fix.head>` and confirm every finding is addressed and `fix.tests` shows the suite passing. Fix anything left yourself, then run `$P/scripts/tracks --suite <plan>` once.
 - `needs_fixes`: decide each finding, and a failing `suite`, as you would a halt.
 
 When `GHOSTTWRITER_SURFACE` is set and the review stands approved: `gtw goal done <n>` for each of the plan's goals.

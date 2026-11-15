@@ -65,7 +65,7 @@ flowchart TB
 <tr><td>skills/debug</td><td>Bugs, outside the stages: reproduce, isolate, one hypothesis, failing test first</td><td>none</td></tr>
 <tr><td>workflows/engine.js</td><td>The only orchestrator: one implementer per task on the plan's model, one review and at most one fix per track, the merge, one branch review that runs the suite; at most three tracks at once</td><td>contracts, scripts/tracks, scripts/review-package</td></tr>
 <tr><td>contracts/</td><td>What the implementer, reviewer and integrator do and the JSON block each returns</td><td>none</td></tr>
-<tr><td>scripts/planlib.py, plan-lint, tracks, task-brief</td><td>Parse the plan, lint it (E1 to E12), print tracks with models and brief paths, write one brief per task with the constraints</td><td>Python standard library</td></tr>
+<tr><td>scripts/planlib.py, plan-lint, tracks, task-brief</td><td>Parse the plan, lint it (E1 to E13), print tracks with models and brief paths, write one brief per task with the constraints, run the plan's Suite command one run at a time per repository (tracks --suite)</td><td>Python standard library</td></tr>
 <tr><td>scripts/show, workspace, review-package</td><td>Open a page beside the conversation (Ghosttwriter pane, else terminal-browser), name the workspace, package a diff range for a reviewer</td><td>gtw or terminal-browser, git</td></tr>
 <tr><td>tests/</td><td>bash tests per script and skill, the budget ceilings, the template check and the node engine harness, all run by tests/run</td><td>bash, python3, node</td></tr></table>
 </section>

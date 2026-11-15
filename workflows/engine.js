@@ -6,7 +6,7 @@ export const meta = {
 const A = args, P = A.pluginRoot, str = { type: 'string' }, strs = { type: 'array', items: str }
 const obj = p => ({ type: 'object', properties: p, required: Object.keys(p) })
 const S = {
-  impl: obj({ status: { enum: ['DONE', 'BLOCKED', 'NEEDS_CONTEXT'] }, base: str, head: str, commits: strs, tests: str, deviations: strs, question: { type: ['string', 'null'] } }),
+  impl: obj({ status: { enum: ['DONE', 'BLOCKED', 'NEEDS_CONTEXT'] }, base: str, head: str, commits: strs, red: str, tests: str, deviations: strs, question: { type: ['string', 'null'] } }),
   rev: obj({ findings: { type: 'array', items: obj({ severity: { enum: ['critical', 'important'] }, file: str, line: { type: 'integer' }, what: str, fix: str, plan_conflict: { type: 'boolean' } }) },
     suite: { enum: ['pass', 'fail', 'not run'] } }),
   integ: obj({ status: { enum: ['merged', 'conflict'] }, conflicts: { type: 'array', items: obj({ file: str, resolution: str }) } }),
@@ -20,7 +20,7 @@ const tasks = [], reviews = [], halted = [], ok = () => !halted.length
 const halt = (track, task, question) => { halted.push({ track, task, question }) }
 const stopped = name => halted.some(h => h.track === name), ask = (p, o) => agent(p, o).catch(() => null)
 async function runTrack(tr, phase, off) {
-  const name = tr.name, recs = []
+  const name = tr.name, recs = [], briefs = `Briefs: ${tr.tasks.map(t => t.brief).join(', ')}`
   for (const t of tr.tasks) {
     const rec = { n: t.n, track: name, status: 'halted', commits: [], deviations: [] }
     tasks.push(rec); recs.push(rec)
@@ -33,14 +33,14 @@ async function runTrack(tr, phase, off) {
     rec.status = 'complete'; rec.commits = r.commits; rec.deviations = r.deviations
   }
   if (off || stopped(name) || has(A.reviewed, name) || !(tr.kind === 'parallel' || (tr.kind === 'foundation' && A.tracks.length > 1))) return
-  const rv = await ask(lines(`Review track ${name} of ${A.plan}.`, contract('reviewer'), `Briefs: ${tr.tasks.map(t => t.brief).join(', ')}`, `Worktree: ${tr.worktree}`,
+  const rv = await ask(lines(`Review track ${name} of ${A.plan}.`, contract('reviewer'), briefs, `Worktree: ${tr.worktree}`,
     range(tr.kind === 'foundation' ? A.base : `$(git merge-base ${A.branch} HEAD)`),
-    `Deviations the implementers reported: ${recs.flatMap(r => r.deviations).join(' | ') || 'none'}`, ret), opts(`review ${name}`, phase, S.rev, 'opus', 'medium'))
+    `Deviations the implementers reported: ${recs.flatMap(r => r.deviations).join(' | ') || 'none'}`, answer(name), ret), opts(`review ${name}`, phase, S.rev, 'opus', 'medium'))
   if (!rv) return halt(name, 'review', 'the track reviewer returned nothing')
   const found = rv.findings.map(fmt), conflicts = rv.findings.filter(f => f.plan_conflict)
   if (conflicts.length && !answer(name)) return halt(name, 'review', conflicts.map(fmt).join(' | '))
   if (!found.length) return reviews.push({ track: name, findings: [], fixed: [] })
-  const f = await ask(lines(`Fix the review findings on track ${name} of ${A.plan}.`, contract('implementer'), `Worktree: ${tr.worktree}`, `Findings: ${found.join(' | ')}`,
+  const f = await ask(lines(`Fix the review findings on track ${name} of ${A.plan}.`, contract('implementer'), briefs, `Worktree: ${tr.worktree}`, `Findings: ${found.join(' | ')}`,
     answer(name), ret), opts(`fix ${name}`, phase, S.impl, 'opus', 'medium'))
   if (!f || f.status !== 'DONE') return halt(name, 'fix', f ? f.question || f.status : 'the fixer returned nothing')
   reviews.push({ track: name, findings: found, fixed: f.commits })
@@ -52,7 +52,7 @@ for (const tr of kind('foundation')) await runTrack(tr, 'Foundation')
 if (par.length && ok()) {
   phase('Tracks')
   if (!A.merged && !await ask(lines(`In ${A.worktree} run: ${P}/scripts/tracks ${A.plan} --create`, 'Return its output.'), opts('create track worktrees', 'Tracks', null, 'sonnet', 'low')))
-    halt('setup', 'setup', 'the setup agent returned nothing; run scripts/tracks --create by hand and relaunch')
+    halt('setup', 'setup', 'setup returned nothing; run scripts/tracks --create')
   else {
     const q = [...par]
     await parallel(Array.from({ length: Math.min(A.maxTracks || 3, q.length) }, () => async () => { while (q.length) await runTrack(q.shift(), 'Tracks') }))

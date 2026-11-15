@@ -26,10 +26,10 @@ done
 assert_not_contains "$b" "Agree?" "brainstorm: never asks the user to confirm the class"
 assert_not_contains "$b" "new-spec" "brainstorm: no separate spec"
 x=$(cat skills/execute/SKILL.md)
-for w in scripts/plan-lint scripts/workspace "scripts/tracks <plan> --briefs" workflows/engine.js maktub:engine progress.md resumeFromRunId "done:" "reviewed:" "merged:" "answers:" "gtw note" "gtw goal done" "Ship: merge, PR, or not yet?" maktub:ship; do
+for w in scripts/plan-lint scripts/workspace "scripts/tracks <plan> --briefs" workflows/engine.js maktub:engine progress.md resumeFromRunId "done:" "reviewed:" "merged:" "answers:" "gtw note" "gtw goal done" "Ship: merge, PR, or not yet?" maktub:ship 'suite: "$P/scripts/tracks --suite <plan>"' 'run `$P/scripts/tracks --suite <plan>` once' "repeat steps 1.1 and 1.5" "is reviewed again"; do
   assert_contains "$x" "$w" "execute: mentions $w"
 done
-for w in Proceed constraints.md adjudicator fixCap task-brief "models:"; do
+for w in Proceed constraints.md adjudicator fixCap task-brief "models:" "T.suite"; do
   assert_not_contains "$x" "$w" "execute: no $w"
 done
 s=$(cat skills/ship/SKILL.md)
