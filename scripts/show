@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Show a page beside the conversation. HTML opens as is; markdown is rendered first.
+# Show a page beside the conversation: in Ghosttwriter's side pane, else HTML as is and markdown rendered first.
 # Prints the absolute path of the page. MAKTUB_NO_OPEN=1 prints without opening.
 set -euo pipefail
 [ $# -eq 1 ] || { echo "usage: show FILE" >&2; exit 2; }
 f=$1
 [ -f "$f" ] || { echo "no such file: $f" >&2; exit 2; }
+if [ -n "${GHOSTTWRITER_SURFACE:-}" ] && [ -z "${MAKTUB_NO_OPEN:-}" ] && command -v gtw >/dev/null; then
+  src="$(cd "$(dirname "$f")" && pwd -P)/$(basename "$f")"
+  if gtw show "$src" --pane >/dev/null 2>&1; then printf '%s\n' "$src"; exit 0; fi
+fi
 here=$(cd "$(dirname "$0")/.." && pwd)
 case $f in
   *.md)
