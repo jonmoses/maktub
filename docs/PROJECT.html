@@ -28,27 +28,51 @@ a{color:var(--accent)}
 
 <section id="purpose">
 <h2>Purpose</h2>
-<p>A Claude Code plugin that takes an idea through design, plan, execution and ship with the fewest tokens that still buy independent review of every task. Specs are HTML with diagrams, plans are markdown with tracks that run in parallel, and shipped work leaves no stale documents behind.</p>
+<p>A Claude Code plugin in which the session is the architect: it makes every design decision and writes one plan document that leaves implementers no decisions. Cheaper models implement that plan on parallel tracks, each track is reviewed once and the merged branch once, and shipped work leaves no stale documents behind.</p>
 </section>
 
 <section id="architecture">
 <h2>Architecture</h2>
 <figure>
 <pre class="mermaid">
+flowchart TB
+  U([Owner]) --> B[skills/brainstorm: Fable session designs and writes the plan]
+  B --> P[docs/plans/date-slug.md]
+  B -. pages and goals .-> G[scripts/show, gtw]
+  P --> X[skills/execute]
+  X --> L[scripts/plan-lint, scripts/tracks --briefs]
+  X --> E[workflows/engine.js]
+  E --> I[implementer per task: sonnet, opus-low or opus-medium]
+  E --> R[track reviewer: opus-medium]
+  E --> M[integrator: opus-medium]
+  E --> BR[branch reviewer: fable, runs the suite once]
+  I -. read .-> C[contracts: implementer, reviewer, integrator]
+  R -. read .-> C
+  I --> W[(git: plan branch, one worktree per parallel track)]
+  E -- halts and the result table --> X
+  X --> S[skills/ship]
 </pre>
-<figcaption>Figure 1. </figcaption>
+<figcaption>Figure 1. The Fable session appears twice only: writing the plan, and deciding halts and the result that engine.js hands back. Everything between is on cheaper models.</figcaption>
 </figure>
-<p>Arrives from the first shipped spec. Until then, see the active plan in <a href="NOW.md">NOW.md</a>.</p>
 </section>
 
 <section id="components">
 <h2>Components</h2>
-<table><tr><th>Component</th><th>Responsibility</th><th>Depends on</th></tr></table>
+<table><tr><th>Component</th><th>Responsibility</th><th>Depends on</th></tr>
+<tr><td>skills/brainstorm</td><td>Stage 1. Classifies the work, asks what changes the design, shows mockups and approaches, writes and lints the one plan, gets the one approval, adds the Ghosttwriter goals</td><td>scripts/show, scripts/plan-lint, templates/plan.md, gtw</td></tr>
+<tr><td>skills/execute</td><td>Stage 2. Sets up the branch and worktree, launches the engine with no prompt, decides halts, verifies the final fix, presents the ship gate</td><td>scripts/workspace, scripts/tracks, workflows/engine.js</td></tr>
+<tr><td>skills/ship</td><td>Stage 3. Brings PROJECT.html, NOW.md and BACKLOG.md up to date, deletes the plan, merges or opens the PR, cleans up</td><td>scripts/workspace, templates</td></tr>
+<tr><td>skills/debug</td><td>Bugs, outside the stages: reproduce, isolate, one hypothesis, failing test first</td><td>none</td></tr>
+<tr><td>workflows/engine.js</td><td>The only orchestrator: one implementer per task on the plan's model, one review and at most one fix per track, the merge, one branch review that runs the suite; at most three tracks at once</td><td>contracts, scripts/tracks, scripts/review-package</td></tr>
+<tr><td>contracts/</td><td>What the implementer, reviewer and integrator do and the JSON block each returns</td><td>none</td></tr>
+<tr><td>scripts/planlib.py, plan-lint, tracks, task-brief</td><td>Parse the plan, lint it (E1 to E12), print tracks with models and brief paths, write one brief per task with the constraints</td><td>Python standard library</td></tr>
+<tr><td>scripts/show, workspace, review-package</td><td>Open a page beside the conversation (Ghosttwriter pane, else terminal-browser), name the workspace, package a diff range for a reviewer</td><td>gtw or terminal-browser, git</td></tr>
+<tr><td>tests/</td><td>bash tests per script and skill, the budget ceilings, the template check and the node engine harness, all run by tests/run</td><td>bash, python3, node</td></tr></table>
 </section>
 
 <section id="talk">
 <h2>How the pieces talk</h2>
-<p>Arrives with the architecture.</p>
+<p>Skills are instructions the session follows; they call the scripts and the Workflow tool. brainstorm hands execute a plan path once the owner approves it. execute passes the engine the JSON that <code>scripts/tracks --briefs</code> prints (branch, suite, tracks, each task with its model and brief path). The engine prompts each agent with a contract path and a brief path, never pasted text, and each agent answers with its contract's JSON block. The engine returns one table (tasks, reviews, halted, merge, review) to the session, which writes it to the ledger at <code>.maktub/&lt;plan&gt;/progress.md</code> and relaunches with <code>done</code>, <code>reviewed</code>, <code>fixed</code>, <code>merged</code> and <code>answers</code> after a halt. ship reads the plan and the ledger.</p>
 </section>
 
 <section id="pointers">
@@ -56,7 +80,7 @@ a{color:var(--accent)}
 <table><tr><th>What</th><th>Where</th></tr>
 <tr><td>What is in flight</td><td>docs/NOW.md</td></tr>
 <tr><td>Follow-ups and parked items</td><td>docs/BACKLOG.md</td></tr>
-<tr><td>Binding rules</td><td>CLAUDE.md</td></tr></table>
+<tr><td>Binding rules</td><td>.claude/CLAUDE.md</td></tr></table>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>

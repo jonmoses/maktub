@@ -1,7 +1,7 @@
 {
   "name": "maktub",
   "description": "Design-to-ship workflow: the session writes one plan document as architect, cheaper models implement it on parallel tracks, each track and the merged branch are reviewed once, and shipping leaves the docs current.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Jon Moses",
     "email": "jon.moses2000@gmail.com"
