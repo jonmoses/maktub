@@ -4,17 +4,23 @@ const fs = require('fs'), path = require('path')
 const src = fs.readFileSync(path.join(__dirname, '..', 'workflows', 'engine.js'), 'utf8')
 let pass = 0, fail = 0
 const ok = (cond, label, detail) => { if (cond) pass++; else { fail++; console.log(`FAIL ${label}${detail ? ': ' + detail : ''}`) } }
+const nLines = (src.match(/\n/g) || []).length, nBytes = Buffer.byteLength(src)
+ok(nLines <= 80, 'engine.js is at most 80 lines', String(nLines))
+ok(nBytes <= 7000, 'engine.js is at most 7,000 bytes', String(nBytes))
 ok(!/Date\.now|Math\.random|new Date\(\)/.test(src), 'no time or random calls')
 ok(/^export const meta = \{/m.test(src), 'meta is a literal export')
+ok(/name: 'engine'/.test(src) && /phases: \[\{ title: 'Foundation' \}, \{ title: 'Tracks' \}, \{ title: 'Merge' \}, \{ title: 'Review' \}\]/.test(src), 'meta names the engine and its four phases')
 const body = src.replace(/^export const meta =/m, 'const meta =')
-const track = (name, kind, ns, wt) => ({ name, kind, tasks: ns.map(n => ({ n, brief: `/ws/task-${n}-brief.md`, report: `/ws/task-${n}-report.md` })), branch: kind === 'parallel' ? `b--${name}` : 'b', worktree: wt })
-const baseArgs = extra => ({ plan: '/r/docs/plans/p.md', spec: '/r/docs/specs/s.html', worktree: '/r', workspace: '/ws', branch: 'b', base: 'base0', pluginRoot: '/pl',
-  constraints: '/ws/constraints.md', contracts: { implementer: '/pl/contracts/implementer.md', reviewer: '/pl/contracts/reviewer.md', adjudicator: '/pl/contracts/adjudicator.md', integrator: '/pl/contracts/integrator.md' },
-  tracks: [track('foundation', 'foundation', [1], '/r'), track('a', 'parallel', [2, 3], '/ws/wt/a'), track('b', 'parallel', [4], '/ws/wt/b'), track('integration', 'integration', [5], '/r')],
-  agentType: 'proj-dev', models: { implement: 'agent', review: 'sonnet', escalate: 'fable' }, fixCap: 3, ...extra })
-const done = n => ({ status: 'DONE', base: `b${n}`, head: `h${n}`, commits: [{ sha: `c${n}`, subject: `task ${n}` }], tests: 'pass', concerns: [], question: null, report: `/ws/task-${n}-report.md` })
-const clean = { spec: 'ok', quality: 'approved', findings: [], verdicts: [], cannot_verify: [], strengths: [] }
-const finding = { severity: 'important', file: 'x.py', line: 3, what: 'off by one', why: 'loop bound', fix: 'use <', plan_conflict: false }
+const track = (name, kind, ts, wt) => ({ name, kind, branch: kind === 'parallel' ? `b--${name}` : 'b', worktree: wt,
+  tasks: ts.map(([n, model]) => ({ n, model, brief: `/ws/task-${n}-brief.md` })) })
+const fnd = track('foundation', 'foundation', [[1, 'sonnet']], '/r'), ta = track('a', 'parallel', [[2, 'opus-low'], [3, 'opus-medium']], '/ws/wt/a')
+const tb = track('b', 'parallel', [[4, 'sonnet']], '/ws/wt/b'), ti = track('integration', 'integration', [[5, 'opus-low']], '/r')
+const baseArgs = extra => ({ plan: '/r/docs/plans/p.md', worktree: '/r', branch: 'b', base: 'base0', pluginRoot: '/pl', suite: 'tests/run',
+  tracks: [fnd, ta, tb, ti], agentType: 'proj-dev', ...extra })
+const done = n => ({ status: 'DONE', base: `b${n}`, head: `h${n}`, commits: [`c${n}`], tests: 'pass', deviations: [], question: null })
+const clean = { findings: [], suite: 'pass' }
+const finding = { severity: 'important', file: 'x.py', line: 3, what: 'off by one', fix: 'use <', plan_conflict: false }
+const ftext = 'important x.py:3 off by one. Fix: use <'
 async function run(args, responses) {
   const calls = []
   const agent = async (prompt, opts) => {
@@ -28,51 +34,115 @@ async function run(args, responses) {
   const result = await fn(args, agent, parallel, null, () => {}, () => {})
   return { result, calls }
 }
-const happy = { implement: (p, o) => done(+o.label.split(' ')[1]), fix: (p, o) => done(parseInt(o.label.split(' ')[1])), review: clean, 'create track worktrees': 'ok', integrate: { status: 'merged', merged: ['b--a', 'b--b'], conflicts: [], suite: 'pass', output: '' }, 'branch review': clean }
+const happy = { implement: (p, o) => done(+o.label.split(' ')[1]), fix: { ...done(0), commits: ['fx'] }, review: clean, 'create track worktrees': 'ok',
+  integrate: { status: 'merged', conflicts: [] }, 'branch review': clean, 'branch fix': { ...done(9), commits: ['bf'] } }
+const call = (calls, l) => calls.find(c => c.opts.label === l)
+const labelsOf = calls => calls.map(c => c.opts.label)
+const statuses = r => r.tasks.map(t => `${t.n}:${t.status}`).join(' ')
 ;(async () => {
+  // happy path
   let { result: r, calls } = await run(baseArgs(), happy)
-  ok(r.tasks.map(t => `${t.n}:${t.status}`).join(' ') === '1:complete 2:complete 3:complete 4:complete 5:complete', 'happy: all complete', JSON.stringify(r.tasks))
-  ok(r.halted.length === 0 && r.integration && r.integration.status === 'merged' && r.finalReview && r.finalReview.status === 'approved', 'happy: merged and approved', JSON.stringify(r))
-  const labels = calls.map(c => c.opts.label)
-  ok(labels.indexOf('implement 1') < labels.indexOf('create track worktrees') && labels.indexOf('create track worktrees') < labels.indexOf('implement 2'), 'foundation, then setup, then tracks', labels.join(','))
-  ok(labels.indexOf('review 4.0') < labels.indexOf('integrate') && labels.indexOf('integrate') < labels.indexOf('implement 5'), 'integrate before the integration track', labels.join(','))
-  ok(labels.indexOf('implement 5') < labels.indexOf('branch review'), 'branch review last')
-  ok(calls.every(c => c.prompt.split('\n').length <= 15), 'every dispatch is at most 15 lines', String(Math.max(...calls.map(c => c.prompt.split('\n').length))))
-  ok(calls.every(c => c.opts.agentType === 'proj-dev'), 'agentType passed everywhere')
-  ok(calls.find(c => c.opts.label === 'implement 2').opts.model === undefined && calls.find(c => c.opts.label === 'review 2.0').opts.model === 'sonnet' && calls.find(c => c.opts.label === 'branch review').opts.model === 'fable', 'tiers: agent model, review tier, escalate tier')
-  ok(calls.find(c => c.opts.label === 'review 2.0').prompt.includes('Range: b2..h2') && calls.find(c => c.opts.label === 'review 2.0').prompt.includes('/pl/scripts/review-package /r/docs/plans/p.md b2 h2'), 'reviewer gets the range and the command')
-  ok(calls.find(c => c.opts.label === 'implement 2').prompt.includes('Worktree: /ws/wt/a') && calls.find(c => c.opts.label === 'implement 4').prompt.includes('Worktree: /ws/wt/b'), 'tracks run in their worktrees')
-  ok(r.tasks.every(t => t.commits.length === 1), 'commits recorded per task')
-  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'implement 4': { ...done(4), status: 'BLOCKED', question: 'which schema?' } }))
-  ok(r.halted.length === 1 && r.halted[0].track === 'b' && r.halted[0].task === 4 && r.halted[0].status === 'BLOCKED' && r.halted[0].question === 'which schema?', 'halt: recorded with the question', JSON.stringify(r.halted))
-  ok(r.tasks.find(t => t.n === 3).status === 'complete', 'halt: the other track finishes')
-  ok(r.integration === null && r.finalReview === null && !calls.some(c => c.opts.label === 'implement 5'), 'halt: no integration, no integration track, no final review')
-  let seen = 0
-  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'review 2': (p, o) => { seen++; return seen === 1 ? { ...clean, findings: [finding] } : { ...clean, verdicts: [{ finding: 'important x.py:3 off by one — loop bound — use <', addressed: false, note: 'still there' }] } },
-    adjudicate: { rulings: [{ finding: 'important x.py:3 off by one — loop bound — use <', ruling: 'defer', why: 'cosmetic', cost_if_wrong: 'none', load_bearing: false }] } }))
-  const fixes = calls.filter(c => c.opts.label.startsWith('fix 2.')).map(c => c.opts.label)
-  ok(fixes.join(',') === 'fix 2.1,fix 2.2,fix 2.3', 'fix loop: three rounds then stop', fixes.join(','))
-  ok(calls.find(c => c.opts.label === 'fix 2.1').opts.model === undefined && calls.find(c => c.opts.label === 'fix 2.3').opts.model === 'fable', 'fix loop: round 3 on the escalate tier')
-  ok(calls.find(c => c.opts.label === 'fix 2.2').prompt.includes('Fix round 2 of 3') && calls.find(c => c.opts.label === 'fix 2.2').prompt.includes('/ws/task-2-review-1.md'), 'fix dispatch names the round and the findings file')
-  ok(calls.find(c => c.opts.label === 'review 2.3').prompt.includes('Re-review') && calls.find(c => c.opts.label === 'review 2.3').prompt.includes('/ws/task-2-review-2.md'), 're-review names the previous findings file')
-  ok(r.tasks.find(t => t.n === 2).status === 'complete' && r.tasks.find(t => t.n === 2).rounds === 3 && r.tasks.find(t => t.n === 2).deferred.some(d => d.includes('off by one')), 'fix loop: deferred at the cap', JSON.stringify(r.tasks[1]))
-  ok(calls.filter(c => c.opts.label === 'adjudicate 2').length === 1 && calls.find(c => c.opts.label === 'adjudicate 2').opts.model === 'fable', 'adjudicator once, on the escalate tier')
-  ;({ result: r } = await run(baseArgs(), { ...happy, 'review 3.0': { ...clean, findings: [{ ...finding, plan_conflict: true }] },
-    adjudicate: { rulings: [{ finding: 'important x.py:3 off by one — loop bound — use <', ruling: 'fix', why: 'the brief contradicts the spec', cost_if_wrong: 'wrong totals', load_bearing: true }] } }))
-  ok(r.halted.length === 1 && r.halted[0].task === 3 && r.halted[0].status === 'ADJUDICATED' && r.halted[0].question.includes('wrong totals'), 'load-bearing ruling halts the track', JSON.stringify(r.halted))
-  ;({ result: r, calls } = await run(baseArgs({ done: [1, 2], answers: { 4: 'use the v2 schema' } }), happy))
-  ok(!calls.some(c => c.opts.label === 'implement 1' || c.opts.label === 'implement 2'), 'resume: done tasks are skipped')
-  ok(r.tasks.find(t => t.n === 1).status === 'done before this run', 'resume: skipped tasks are in the table')
-  ok(calls.find(c => c.opts.label === 'implement 4').prompt.includes('Answer to your earlier question: use the v2 schema'), 'resume: the answer reaches the halted task')
-  seen = 0
-  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'review 2': () => { seen++; return seen === 1 ? { ...clean, findings: [finding] } : clean } }))
-  ok(calls.some(c => c.opts.label === 'fix 2.2') && r.tasks[1].deferred.some(d => d.includes('unfixed at the cap')), 'a re-review that omits the verdict does not close the finding', calls.filter(c => c.opts.label.startsWith('fix 2.')).map(c => c.opts.label).join(','))
-  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'review 2.0': { ...clean, findings: [{ ...finding, severity: 'minor' }] } }))
-  ok(!calls.some(c => c.opts.label === 'fix 2.1') && r.tasks[1].deferred.some(d => d.startsWith('minor x.py:3')), 'minor findings are deferred, not fixed')
-  ;({ result: r } = await run(baseArgs(), { ...happy, integrate: { status: 'conflict', merged: ['b--a'], conflicts: [{ file: 'x.py', resolution: 'could not' }], suite: 'fail', output: 'boom' } }))
-  ok(r.integration.status === 'conflict' && r.integration.conflicts.length === 2 && r.finalReview === null, 'integration conflict stops the run', JSON.stringify(r.integration))
-  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'branch review': { ...clean, findings: [finding] }, 'branch fix': done(9), 'branch re-review': { ...clean, verdicts: [{ finding: 'important x.py:3 off by one — loop bound — use <', addressed: true, note: 'fixed' }] } }))
-  ok(calls.some(c => c.opts.label === 'branch fix') && calls.some(c => c.opts.label === 'branch re-review') && r.finalReview.status === 'approved', 'branch review: one fix pass and one re-review', JSON.stringify(r.finalReview))
+  let labels = labelsOf(calls)
+  ok(statuses(r) === '1:complete 2:complete 3:complete 4:complete 5:complete', 'happy: every task complete', statuses(r))
+  ok(r.halted.length === 0 && r.merge && r.merge.status === 'merged' && r.review && r.review.status === 'approved', 'happy: merged and approved', JSON.stringify(r))
+  ok(labels.slice(0, 3).join(',') === 'implement 1,review foundation,create track worktrees', 'happy: foundation, its review, then setup', labels.join(','))
+  ok(labels.slice(3, 8).sort().join(',') === 'implement 2,implement 3,implement 4,review a,review b', 'happy: then the two tracks', labels.join(','))
+  ok(labels.slice(8).join(',') === 'integrate,implement 5,branch review', 'happy: then integrate, the integration track, the branch review', labels.join(','))
+  ok(!labels.includes('review integration'), 'happy: the integration track is not reviewed')
+  ok(labels.indexOf('implement 2') < labels.indexOf('implement 3') && labels.indexOf('implement 3') < labels.indexOf('review a'), 'happy: a track runs its tasks in order, then its review')
+  ok(r.tasks.every(t => t.commits.length === 1 && Array.isArray(t.deviations)), 'happy: commits and deviations per task')
+  // models
+  const m = l => { const c = call(calls, l); return c ? `${c.opts.model}/${'effort' in c.opts ? c.opts.effort : '-'}` : 'missing' }
+  ok(m('implement 1') === 'sonnet/-', 'models: implement 1 sonnet, no effort', m('implement 1'))
+  ok(m('implement 2') === 'opus/low', 'models: implement 2 opus low', m('implement 2'))
+  ok(m('implement 3') === 'opus/medium', 'models: implement 3 opus medium', m('implement 3'))
+  ok(m('review a') === 'opus/medium' && m('integrate') === 'opus/medium', 'models: review a and integrate opus medium', `${m('review a')} ${m('integrate')}`)
+  ok(m('create track worktrees') === 'sonnet/low', 'models: setup sonnet low', m('create track worktrees'))
+  ok(m('branch review') === 'fable/-', 'models: branch review fable, no effort', m('branch review'))
+  ok(calls.every(c => c.opts.agentType === 'proj-dev'), 'models: agentType on every call')
+  ok(calls.every(c => c.opts.phase), 'every call has a phase')
+  ok(calls.filter(c => c.opts.label !== 'create track worktrees').every(c => c.opts.schema && c.opts.schema.type === 'object'), 'every contract agent gets a schema')
+  ;({ calls } = await run(baseArgs({ agentType: null }), happy))
+  ok(calls.every(c => !('agentType' in c.opts)), 'models: no agentType key when null')
+  // prompts
+  ;({ calls } = await run(baseArgs(), happy))
+  ok(call(calls, 'implement 2').prompt === ['Implement Task 2 of /r/docs/plans/p.md.', 'Contract: /pl/contracts/implementer.md. Read it first.',
+    'Brief: /ws/task-2-brief.md. Your requirements; exact values verbatim.', 'Worktree: /ws/wt/a', "Return only the contract's return block."].join('\n'),
+    'prompts: implement 2 is the five lines of 6.5', call(calls, 'implement 2').prompt)
+  ok(call(calls, 'review a').prompt.includes('Briefs: /ws/task-2-brief.md, /ws/task-3-brief.md') &&
+    call(calls, 'review a').prompt.includes('/pl/scripts/review-package /r/docs/plans/p.md $(git merge-base b HEAD) HEAD'), 'prompts: review a has the briefs and the merge-base range', call(calls, 'review a').prompt)
+  ok(call(calls, 'review foundation').prompt.includes('/pl/scripts/review-package /r/docs/plans/p.md base0 HEAD'), 'prompts: review foundation ranges from base', call(calls, 'review foundation').prompt)
+  ok(call(calls, 'branch review').prompt.includes('Suite: tests/run. Run it once.'), 'prompts: branch review has the suite')
+  ok(calls.filter(c => c.prompt.includes('Suite:')).every(c => c.opts.label === 'branch review' || c.opts.label === 'branch fix'), 'prompts: only the branch review and fix carry Suite:')
+  ok(calls.every(c => c.prompt.split('\n').length <= 8), 'prompts: at most 8 lines', String(Math.max(...calls.map(c => c.prompt.split('\n').length))))
+  // parallel cap
+  const three = extra => baseArgs({ tracks: [fnd, ta, tb, track('c', 'parallel', [[6, 'sonnet']], '/ws/wt/c')], ...extra })
+  const capRun = async extra => { let now = 0, max = 0
+    await run(three(extra), { ...happy, implement: async (p, o) => { now++; max = Math.max(max, now); await new Promise(res => setTimeout(res, 5)); now--; return done(+o.label.split(' ')[1]) } })
+    return max }
+  ok(await capRun({}) === 2, 'parallel cap: 2 by default')
+  ok(await capRun({ maxTracks: 3 }) === 3, 'parallel cap: maxTracks 3')
+  // single track
+  ;({ result: r, calls } = await run(baseArgs({ tracks: [fnd] }), happy))
+  ok(labelsOf(calls).join(',') === 'implement 1,branch review', 'single track: implement 1 then branch review', labelsOf(calls).join(','))
+  ok(r.merge === null && r.review.status === 'approved', 'single track: merge null')
+  // findings
+  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'review a': { findings: [finding], suite: 'not run' } }))
+  labels = labelsOf(calls)
+  ok(labels.filter(l => l === 'fix a').length === 1 && labels.filter(l => l === 'review a').length === 1, 'findings: one fix a, no second review', labels.join(','))
+  ok(m('fix a') === 'opus/medium', 'findings: fix a on opus medium', m('fix a'))
+  ok(call(calls, 'fix a').prompt.split('\n').includes(`Findings: ${ftext}`), 'findings: the fixer gets the finding text', call(calls, 'fix a').prompt)
+  ok(JSON.stringify(r.reviews.find(v => v.track === 'a')) === JSON.stringify({ track: 'a', findings: [ftext], fixed: ['fx'] }), 'findings: reviews records the fix', JSON.stringify(r.reviews))
+  ok(call(calls, 'branch review').prompt.split('\n').includes(`Fixed after track reviews, confirm each: ${ftext}`), 'findings: the branch review confirms the fix', call(calls, 'branch review').prompt)
+  // plan_conflict
+  const conflict = { findings: [{ ...finding, plan_conflict: true }], suite: 'not run' }
+  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'review a': conflict }))
+  ok(!labelsOf(calls).includes('fix a'), 'plan_conflict: no fixer')
+  ok(r.halted.length === 1 && r.halted[0].track === 'a' && r.halted[0].task === 'review' && r.halted[0].question.includes('off by one'), 'plan_conflict: halts the track at review', JSON.stringify(r.halted))
+  ok(r.tasks.find(t => t.n === 4).status === 'complete' && r.merge === null && r.review === null, 'plan_conflict: the other track finishes, merge and review null', JSON.stringify(r))
+  ;({ result: r, calls } = await run(baseArgs({ answers: { a: 'keep the brief' } }), { ...happy, 'review a': conflict }))
+  ok(call(calls, 'fix a') && call(calls, 'fix a').prompt.includes('Answer to your earlier question: keep the brief'), 'plan_conflict: an answer sends it to the fixer')
+  // BLOCKED
+  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'implement 2': { ...done(2), status: 'BLOCKED', question: 'which schema?' } }))
+  ok(JSON.stringify(r.halted) === JSON.stringify([{ track: 'a', task: 2, question: 'which schema?' }]), 'blocked: the halt', JSON.stringify(r.halted))
+  ok(r.tasks.find(t => t.n === 3).status === 'skipped: track halted' && r.tasks.find(t => t.n === 4).status === 'complete', 'blocked: later tasks skipped, other track finishes', statuses(r))
+  ok(!labelsOf(calls).some(l => l === 'integrate' || l === 'implement 5' || l === 'branch review'), 'blocked: no merge, integration or branch review')
+  ;({ result: r } = await run(baseArgs(), { ...happy, 'implement 4': undefined }))
+  ok(r.halted.length === 1 && r.halted[0].task === 4 && r.halted[0].question === 'the implementer returned nothing', 'lost implementer halts', JSON.stringify(r.halted))
+  // relaunch
+  ;({ result: r, calls } = await run(baseArgs({ done: [1, 2, 3, 4, 5], reviewed: ['foundation', 'a', 'b'], merged: true }), happy))
+  ok(labelsOf(calls).join(',') === 'branch review', 'relaunch: only the branch review', labelsOf(calls).join(','))
+  ok(r.tasks.length === 5 && r.tasks.every(t => t.status === 'done before this run'), 'relaunch: every task done before this run', statuses(r))
+  ok(r.merge && r.merge.status === 'merged' && r.merge.conflicts.length === 0, 'relaunch: merged without an agent', JSON.stringify(r.merge))
+  ;({ calls } = await run(baseArgs({ done: [1], reviewed: ['foundation'], answers: { 2: 'use v2' } }), happy))
+  ok(!labelsOf(calls).some(l => l === 'implement 1' || l === 'review foundation'), 'relaunch: done task and reviewed track skipped', labelsOf(calls).join(','))
+  ok(call(calls, 'implement 2').prompt.split('\n').includes('Answer to your earlier question: use v2'), 'relaunch: the answer reaches the task')
+  // merge conflict
+  ;({ result: r, calls } = await run(baseArgs(), { ...happy, integrate: { status: 'conflict', conflicts: [{ file: 'x.py', resolution: 'could not' }] } }))
+  ok(JSON.stringify(r.merge) === JSON.stringify({ status: 'conflict', conflicts: ['x.py: could not'] }) && r.review === null, 'merge conflict: recorded, no review', JSON.stringify(r))
+  ok(!labelsOf(calls).includes('implement 5'), 'merge conflict: no integration track')
+  ;({ result: r } = await run(baseArgs(), { ...happy, integrate: undefined }))
+  ok(r.merge.status === 'conflict' && r.merge.conflicts[0] === 'the integrator returned nothing' && r.review === null, 'lost integrator', JSON.stringify(r.merge))
+  // branch findings
+  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'branch review': { findings: [finding], suite: 'fail' } }))
+  const bf = calls.filter(c => c.opts.label === 'branch fix')
+  ok(bf.length === 1 && bf[0].opts.model === 'opus' && bf[0].opts.effort === 'medium', 'branch findings: one branch fix on opus medium')
+  ok(bf[0] && bf[0].prompt.includes('Suite: tests/run. Run it once after your fixes.') && bf[0].prompt.includes(`Findings: ${ftext}`), 'branch findings: the fix prompt', bf[0] && bf[0].prompt)
+  ok(r.review.status === 'fixed' && r.review.fix && r.review.fix.commits[0] === 'bf' && r.review.suite === 'fail' && r.review.findings[0] === ftext, 'branch findings: fixed', JSON.stringify(r.review))
+  ;({ result: r } = await run(baseArgs(), { ...happy, 'branch review': { findings: [finding], suite: 'fail' }, 'branch fix': { ...done(9), status: 'BLOCKED', question: 'q' } }))
+  ok(r.review.status === 'needs_fixes' && r.review.fix === null, 'branch findings: a blocked fixer leaves needs_fixes', JSON.stringify(r.review))
+  // lost agents
+  ;({ result: r, calls } = await run(baseArgs(), { ...happy, 'create track worktrees': undefined }))
+  ok(r.halted.length === 1 && r.halted[0].track === 'setup' && r.halted[0].task === 'setup' && r.halted[0].question.includes('scripts/tracks --create'), 'lost setup halts', JSON.stringify(r.halted))
+  ok(!labelsOf(calls).includes('implement 2') && r.merge === null && r.review === null, 'lost setup: no tracks, no merge, no review')
+  ;({ result: r } = await run(baseArgs(), { ...happy, 'branch review': undefined }))
+  ok(JSON.stringify(r.review) === JSON.stringify({ status: 'needs_fixes', findings: ['the branch reviewer returned nothing'], suite: 'fail', fix: null }), 'lost branch reviewer', JSON.stringify(r.review))
+  ;({ result: r } = await run(baseArgs(), { ...happy, 'review b': undefined }))
+  ok(r.halted.length === 1 && r.halted[0].track === 'b' && r.halted[0].task === 'review', 'lost track reviewer halts', JSON.stringify(r.halted))
+  ;({ result: r } = await run(baseArgs(), { ...happy, 'review a': { findings: [finding], suite: 'not run' }, 'fix a': { ...done(0), status: 'BLOCKED', question: 'q' } }))
+  ok(r.halted.length === 1 && r.halted[0].track === 'a' && r.halted[0].task === 'fix', 'a blocked fixer halts at fix', JSON.stringify(r.halted))
+  ;({ result: r } = await run(baseArgs(), happy))
+  ok(r.tasks.map(t => t.n).join(',') === '1,2,3,4,5', 'tasks sorted by number', r.tasks.map(t => t.n).join(','))
   console.log(`engine: ${pass} passed, ${fail} failed`)
   process.exit(fail ? 1 : 0)
-})().catch(e => { console.log('FAIL engine threw', e); process.exit(1) })
+})().catch(e => { console.log('FAIL engine threw', e); console.log(`engine: ${pass} passed, ${fail + 1} failed`); process.exit(1) })
