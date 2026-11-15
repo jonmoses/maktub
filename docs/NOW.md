@@ -3,7 +3,7 @@
 ## Active
 | Spec or plan | Stage | Branch | Since |
 |---|---|---|---|
-| docs/plans/2026-11-14-lean-maktub.md | executing | lean-maktub | 2026-11-14 |
+| docs/plans/2026-11-14-lean-maktub.md | review | lean-maktub | 2026-11-14 |
 
 ## Waiting to deploy
 Nothing.
