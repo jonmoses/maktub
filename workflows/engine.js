@@ -24,8 +24,8 @@ async function runTrack(tr, phase, off) {
   for (const t of tr.tasks) {
     const rec = { n: t.n, track: name, status: 'halted', commits: [], deviations: [] }
     tasks.push(rec); recs.push(rec)
-    if (off || stopped(name)) { rec.status = `skipped: ${off ? 'run' : 'track'} halted`; continue }
     if (has(A.done, t.n)) { rec.status = 'done before this run'; continue }
+    if (off || stopped(name)) { rec.status = `skipped: ${off ? 'run' : 'track'} halted`; continue }
     const [model, effort] = (t.model || '').split('-')
     const r = model && await ask(lines(`Implement Task ${t.n} of ${A.plan}.`, contract('implementer'), `Brief: ${t.brief}. Your requirements; exact values verbatim.`,
       `Worktree: ${tr.worktree}`, answer(t.n), ret), opts(`implement ${t.n}`, phase, S.impl, model, effort))

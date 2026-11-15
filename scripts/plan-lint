@@ -33,8 +33,10 @@ def lint(path):
         for f in pl.FIELDS:
             if f not in t.present:
                 out.append(f'E8 task {t.n}: missing {f}')
-        if t.model and t.model not in pl.MODELS:
-            out.append(f'E11 task {t.n}: model {t.model} is not one of {", ".join(pl.MODELS)}')
+        if 'Model' in t.present and t.model not in pl.MODELS:
+            out.append(f'E11 task {t.n}: model {t.model or "(empty)"} is not one of {", ".join(pl.MODELS)}')
+        if 'Test' in t.present and not t.test:
+            out.append(f'E8 task {t.n}: Test is empty')
         for d in t.depends:
             if d not in byn:
                 out.append(f'E2 task {t.n}: depends on Task {d}, which does not exist')

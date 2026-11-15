@@ -117,6 +117,8 @@ const statuses = r => r.tasks.map(t => `${t.n}:${t.status}`).join(' ')
   ;({ calls } = await run(baseArgs({ done: [1], reviewed: ['foundation'], answers: { 2: 'use v2' } }), happy))
   ok(!labelsOf(calls).some(l => l === 'implement 1' || l === 'review foundation'), 'relaunch: done task and reviewed track skipped', labelsOf(calls).join(','))
   ok(call(calls, 'implement 2').prompt.split('\n').includes('Answer to your earlier question: use v2'), 'relaunch: the answer reaches the task')
+  ;({ result: r } = await run(baseArgs({ done: [1, 2, 3], reviewed: ['foundation', 'a'] }), { ...happy, 'create track worktrees': undefined }))
+  ok(statuses(r).startsWith('1:done before this run 2:done before this run 3:done before this run 4:skipped: run halted'), 'relaunch: a halt keeps done tasks marked done', statuses(r))
   // merge conflict
   ;({ result: r, calls } = await run(baseArgs(), { ...happy, integrate: { status: 'conflict', conflicts: [{ file: 'x.py', resolution: 'could not' }] } }))
   ok(JSON.stringify(r.merge) === JSON.stringify({ status: 'conflict', conflicts: ['x.py: could not'] }) && r.review === null, 'merge conflict: recorded, no review', JSON.stringify(r))
