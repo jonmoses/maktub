@@ -12,7 +12,7 @@ Rule: never change code before the failing case is reproduced.
 3. State one hypothesis in one sentence, with the evidence for it.
 4. Write the failing test that captures the smallest case. Run it and see it fail.
 5. Fix.
-6. Run the test, then the whole suite.
+6. Run the test, then the tests of every file you touched. The full suite waits for the merge.
 7. If the hypothesis was wrong: say so, return to step 2 with what was learned.
 8. Report in four lines:
    - What was wrong.

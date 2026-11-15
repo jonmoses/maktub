@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
-# Line budgets from the spec's components table; byte budget from constraint 1.
+# Line and byte budgets from the design's constraints, and the files that must stay deleted.
 cd "$(dirname "$0")/.." || exit 2
 fail=0
 check() {
-  if [ ! -f "$1" ]; then echo "missing: $1"; return; fi
+  if [ ! -f "$1" ]; then echo "missing: $1"; fail=1; return; fi
   local n; n=$(wc -l < "$1" | tr -d ' ')
   if [ "$n" -gt "$2" ]; then echo "over budget: $1 has $n lines, budget $2"; fail=1; else echo "ok: $1 $n/$2 lines"; fi
 }
-check skills/brainstorm/SKILL.md 120
-check skills/plan/SKILL.md 100
-check skills/execute/SKILL.md 150
-check skills/ship/SKILL.md 80
-check skills/debug/SKILL.md 40
-check contracts/implementer.md 60
-check contracts/reviewer.md 60
-check contracts/adjudicator.md 40
-check contracts/integrator.md 40
+bytes() { # label limit files...
+  local label=$1 limit=$2 total; shift 2
+  total=$(cat "$@" 2>/dev/null | wc -c | tr -d ' ')
+  if [ "$total" -gt "$limit" ]; then echo "over budget: $label total $total bytes, limit $limit"; fail=1; else echo "ok: $label total $total bytes, limit $limit"; fi
+}
+check skills/brainstorm/SKILL.md 110
+check skills/execute/SKILL.md 50
+check skills/ship/SKILL.md 45
+check skills/debug/SKILL.md 25
+check contracts/implementer.md 40
+check contracts/reviewer.md 40
+check contracts/integrator.md 20
 check workflows/engine.js 120
-total=$(cat skills/*/SKILL.md contracts/*.md 2>/dev/null | wc -c | tr -d ' ')
-if [ "$total" -gt 40000 ]; then echo "over budget: skills and contracts total $total bytes, limit 40000"; fail=1; else echo "ok: skills and contracts total $total bytes, limit 40000"; fi
+bytes "skills and contracts" 18000 skills/*/SKILL.md contracts/*.md
+for gone in skills/plan contracts/adjudicator.md scripts/new-spec scripts/plan-graph templates/spec.html; do
+  if [ -e "$gone" ]; then echo "should be deleted: $gone"; fail=1; fi
+done
 if [ -e hooks/hooks.json ]; then echo "hooks/hooks.json exists; the plugin ships no hooks"; fail=1; fi
 exit $fail

@@ -24,7 +24,6 @@ out=$(bash "$ROOT/scripts/show" "$TMP/loose/n.md"); assert_eq "$TMP/loose/.maktu
 assert_contains "$(cat "$out" 2>/dev/null)" "<title>n</title>" "md without a heading: title from the file name"
 bash "$ROOT/scripts/show" "$r/nope.md" 2>/dev/null; assert_eq 2 $? "missing file exits 2"
 bash "$ROOT/scripts/show" 2>/dev/null; assert_eq 2 $? "usage exits 2"
-assert_contains "$(cat "$ROOT/scripts/new-spec")" '/show" "$out"' "new-spec opens through show"
 # Choosing a browser: a fake terminal-browser serves `ls` JSON and logs every other call.
 fake="$TMP/fakebin"; mkdir -p "$fake"
 cat > "$fake/terminal-browser" <<'FAKE'

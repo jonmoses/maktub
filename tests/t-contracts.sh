@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
 . "$(dirname "$0")/lib.sh"
 cd "$ROOT" || exit 2
-for c in implementer reviewer adjudicator integrator; do
+assert_eq "implementer.md integrator.md reviewer.md" "$(ls contracts | tr '\n' ' ' | sed 's/ $//')" "three contracts, no adjudicator"
+for c in implementer reviewer integrator; do
   f=contracts/$c.md
-  [ -f "$f" ]; assert_eq 0 $? "$f exists"
   assert_contains "$(cat "$f" 2>/dev/null)" "You never dispatch subagents." "$c: no subagents line"
-  assert_contains "$(tail -20 "$f" 2>/dev/null)" '```json' "$c: ends with the return block"
+  assert_contains "$(tail -8 "$f" 2>/dev/null)" '```json' "$c: ends with the return block"
 done
-assert_contains "$(cat contracts/implementer.md 2>/dev/null)" '"DONE_WITH_CONCERNS"' "implementer statuses"
-assert_contains "$(cat contracts/implementer.md 2>/dev/null)" 'git rev-parse HEAD' "implementer records base"
-assert_contains "$(cat contracts/reviewer.md 2>/dev/null)" '"plan_conflict"' "reviewer plan_conflict"
-assert_contains "$(cat contracts/reviewer.md 2>/dev/null)" '"cannot_verify"' "reviewer cannot_verify"
-assert_contains "$(cat contracts/reviewer.md 2>/dev/null)" 'severity file:line what' "findings file format"
-assert_contains "$(cat contracts/adjudicator.md 2>/dev/null)" '"load_bearing"' "adjudicator load_bearing"
-assert_contains "$(cat contracts/integrator.md 2>/dev/null)" '"conflicts"' "integrator conflicts"
+i=$(cat contracts/implementer.md)
+for w in '"DONE|BLOCKED|NEEDS_CONTEXT"' '"deviations"' 'git rev-parse HEAD' 'never the full suite' 'Suite:' 'Findings:' 'Task N: ' 'write no report file'; do
+  assert_contains "$i" "$w" "implementer: $w"
+done
+for w in DONE_WITH_CONCERNS constraints.md '"report"' '"concerns"'; do assert_not_contains "$i" "$w" "implementer: no $w"; done
+r=$(cat contracts/reviewer.md)
+for w in '"plan_conflict"' '"suite"' 'Range:' 'Briefs:' 'Suite:' 'Fixed after track reviews'; do
+  assert_contains "$r" "$w" "reviewer: $w"
+done
+for w in cannot_verify minor strengths verdicts "Findings file"; do assert_not_contains "$r" "$w" "reviewer: no $w"; done
+g=$(cat contracts/integrator.md)
+assert_contains "$g" '"conflicts"' "integrator conflicts"
+assert_contains "$g" "You run no tests" "integrator runs no tests"
+assert_not_contains "$g" '"suite"' "integrator returns no suite"
 tests/budget | grep -q 'over budget: contracts' && assert_eq 0 1 "a contract is over budget"
 report
