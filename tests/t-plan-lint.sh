@@ -36,6 +36,9 @@ assert_contains "$out" "E12 plan: ## Goal has 0 bullets, expected 1 to 4" "E12 n
 { echo '**Spec:** gone.html'; cat "$FIX/valid.md"; } > "$TMP/spec.md"
 out=$(lint "$TMP/spec.md"); assert_eq 0 $? "a leftover Spec line is ignored"
 assert_eq "" "$out" "a leftover Spec line prints nothing"
+{ cat "$FIX/e9.md"; printf '\n```\n**Suite:** rm -rf fake\n```\n'; } > "$TMP/fenced.md"
+out=$(lint "$TMP/fenced.md"); assert_eq 1 $? "a fenced Suite line exits 1"
+assert_contains "$out" "E9 plan: no **Suite:** line" "E9 ignores a fenced Suite line"
 lint "$TMP/nope.md" >/dev/null; assert_eq 2 $? "missing plan exits 2"
 lint >/dev/null; assert_eq 2 $? "usage exits 2"
 report

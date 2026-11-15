@@ -78,7 +78,7 @@ def files_overlap(a, b):
 
 
 def strip_fences(text):
-    """Drop fenced code. A fence closes only on a line of at least as many backticks and nothing else."""
+    """Drop fenced code."""
     out, fence = [], 0
     for line in text.split('\n'):
         m = re.match(r'^(`{3,})', line)
@@ -93,12 +93,14 @@ def strip_fences(text):
     return '\n'.join(out)
 
 
+def _sec(prose, name):
+    m = re.search(rf'^## {name}\s*$(.*?)(?=^## |\Z)', prose, re.M | re.S)
+    return m.group(1) if m else ''
+
+
 def _tracks(prose):
-    sec = re.search(r'^## Tracks\s*$(.*?)(?=^## |\Z)', prose, re.M | re.S)
     tracks = []
-    if not sec:
-        return tracks
-    for row in sec.group(1).split('\n'):
+    for row in _sec(prose, 'Tracks').split('\n'):
         row = row.strip()
         if not row.startswith('|'):
             continue
@@ -110,10 +112,7 @@ def _tracks(prose):
 
 
 def _goals(prose):
-    sec = re.search(r'^## Goal\s*$(.*?)(?=^## |\Z)', prose, re.M | re.S)
-    if not sec:
-        return []
-    return [l[2:].strip() for l in sec.group(1).split('\n') if l.startswith('- ')]
+    return [l[2:].strip() for l in _sec(prose, 'Goal').split('\n') if l.startswith('- ')]
 
 
 def parse(path):
@@ -123,9 +122,9 @@ def parse(path):
     plan.title = m.group(1).strip() if m else ''
     m = re.search(r'^\*\*Branch:\*\*\s*(\S+)', text, re.M)
     plan.branch = m.group(1).strip('`') if m else None
-    m = re.search(r'^\*\*Suite:\*\*[ \t]*(.+)$', text, re.M)
-    plan.suite = m.group(1).strip().strip('`').strip() if m else None
     plan.prose = strip_fences(text)
+    m = re.search(r'^\*\*Suite:\*\*[ \t]*(.+)$', plan.prose, re.M)
+    plan.suite = m.group(1).strip().strip('`').strip() if m else None
     plan.goals = _goals(plan.prose)
     plan.tracks = _tracks(plan.prose)
     task = section = target = None

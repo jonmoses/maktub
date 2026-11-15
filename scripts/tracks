@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the plan's tracks as JSON; --create makes one branch and worktree per parallel track, --briefs writes every task's brief."""
+"""Print a plan's tracks as JSON; --create adds track worktrees, --briefs writes the briefs."""
 import json
 import os
 import subprocess
@@ -16,6 +16,11 @@ def sh(*cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
 
+def fail(msg):
+    print(msg, file=sys.stderr)
+    return 1
+
+
 def main(argv):
     create, briefs = '--create' in argv, '--briefs' in argv
     argv = [a for a in argv if a not in ('--create', '--briefs')]
@@ -25,8 +30,7 @@ def main(argv):
     plan = argv[0]
     p = pl.parse(plan)
     if not p.branch:
-        print(f'{plan}: no **Branch:** line', file=sys.stderr)
-        return 1
+        return fail(f'{plan}: no **Branch:** line')
     root = pl.repo_root(plan)
     ws = sh('bash', os.path.join(HERE, 'workspace'), plan).stdout.strip()
     models = {t.n: t.model for t in p.tasks}
@@ -46,23 +50,19 @@ def main(argv):
             if sh('git', '-C', root, 'rev-parse', '--verify', '-q', t['branch']).returncode != 0:
                 r = sh('git', '-C', root, 'branch', t['branch'], 'HEAD')
                 if r.returncode:
-                    print(r.stderr.strip(), file=sys.stderr)
-                    return 1
+                    return fail(r.stderr.strip())
             wt = t['worktree']
             if os.path.isdir(wt) and os.path.realpath(wt) not in registered:
-                print(f'{wt} exists but is not a git worktree; remove it or run git worktree prune', file=sys.stderr)
-                return 1
+                return fail(f'{wt} is not a git worktree; remove it')
             if not os.path.isdir(wt):
                 r = sh('git', '-C', root, 'worktree', 'add', wt, t['branch'])
                 if r.returncode:
-                    print(r.stderr.strip(), file=sys.stderr)
-                    return 1
+                    return fail(r.stderr.strip())
     if briefs:
         for t in p.tasks:
             r = sh('bash', os.path.join(HERE, 'task-brief'), plan, str(t.n))
             if r.returncode:
-                print(r.stderr.strip(), file=sys.stderr)
-                return 1
+                return fail(r.stderr.strip())
     print(json.dumps({'branch': p.branch, 'suite': p.suite, 'goals': p.goals, 'tracks': tracks}))
     return 0
 

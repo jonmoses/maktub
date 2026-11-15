@@ -24,7 +24,7 @@ Add `maxTracks` only when the user has said this machine can run more than two t
 Append `run: <id>` to the ledger.
 
 ## 3. When the run returns
-Append to the ledger one line per task (`Task N: <status> <commits>`), per review (`Track <name>: reviewed, <k> findings, fixed in <commits>`) and per halt (`Halted: <track> <task>: <question>`), then `Merged` and `Branch review: <status>` when present.
+Append to the ledger one line per task (`Task N: <status> <commits>`), per review (`Track <name>: reviewed, fixed in <commits>: <finding> | <finding>`) and per halt (`Halted: <track> <task>: <question>`), then `Merged` and `Branch review: <status>` when present.
 
 A halt is yours to decide:
 - Answer from the plan when the plan settles it. When the plan was wrong, amend it and commit.
@@ -32,12 +32,12 @@ A halt is yours to decide:
 - A `setup` halt: run `$P/scripts/tracks <plan> --create` in `$WS/wt/plan`.
 - `merge.status` is `conflict`: resolve it in `$WS/wt/plan` and commit.
 
-Then relaunch with the same call plus, from the ledger, `done: [complete task numbers]`, `reviewed: [reviewed track names]`, `merged: true` once the merge is on the branch, `answers: {"<task number or track name>": "<answer>"}`, and `resumeFromRunId` when the run id is from this session.
+Then relaunch with the same call plus, from the ledger, `done: [complete task numbers]`, `reviewed: [reviewed track names]`, `fixed: [the findings on those Track lines]`, `merged: true` once the merge is on the branch, `answers: {"<task number or track name>": "<answer>"}`, and `resumeFromRunId` when the run id is from this session.
 
 ## 4. Final review
-- `approved`: continue.
+- `approved` (the engine approves only with no finding and `suite: pass`): continue.
 - `fixed`: read `git diff <fix.base>..<fix.head>` and confirm every finding is addressed and `fix.tests` shows the suite passing. Fix anything left yourself, then run the suite once.
-- `needs_fixes`: decide each finding as you would a halt.
+- `needs_fixes`: decide each finding, and a failing `suite`, as you would a halt.
 
 When `GHOSTTWRITER_SURFACE` is set and the review stands approved: `gtw goal done <n>` for each of the plan's goals.
 

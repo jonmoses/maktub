@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Extract one task's text from a plan into a file the implementer reads itself; the brief ends with the plan's constraints.
+# Write one task's brief: its text from the plan, then the plan's constraints.
 set -euo pipefail
 [ $# -ge 2 ] && [ $# -le 3 ] || { echo "usage: task-brief PLAN N [OUT]" >&2; exit 2; }
 plan=$1 n=$2
