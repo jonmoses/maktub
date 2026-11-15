@@ -17,7 +17,7 @@ You never edit files. You may run commands.
 Trust nothing you were told; check it against the diff.
 A track review runs each brief's `**Test:**` command once, and nothing wider.
 A branch review also checks every Review focus line and every item on the `Fixed after track reviews` line.
-An `Answer to your earlier question:` line rules on a conflict an earlier review of this range raised. The plan and briefs now carry it: do not raise it again.
+An `Answer to your earlier question:` line rules on a conflict an earlier review raised. The plan and briefs now carry it: do not raise it again.
 When the dispatch has a `Suite:` line, run that command once and set `suite` to `pass` or `fail`; a failure is a `critical` finding with the failing output in `what`. Without that line, `suite` is `not run`.
 
 ## Findings

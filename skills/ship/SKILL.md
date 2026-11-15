@@ -8,6 +8,7 @@ description: Stage 3 of 3. Use when an executed branch passed its review and the
 Open every run with the line `Stage 3 of 3: ship`. Inputs: the plan path and the choice, merge or PR. Set `P=${CLAUDE_PLUGIN_ROOT}`.
 Work in `$WS/wt/plan` on the plan branch, where `WS=$($P/scripts/workspace <plan>)`.
 The user already chose at the done gate, so nothing here asks them anything.
+First, if the default branch moved: `git merge <default branch>`, resolve conflicts here (NOW.md keeps both sides' rows), and when code came in run `$P/scripts/tracks --suite <plan>` once.
 
 ## 1. Docs
 - `docs/PROJECT.html` (created from `$P/templates/project.html` when missing): replace the inner HTML of `#architecture`, `#components` and `#talk` from the plan's `## Design` section: the figure with its caption as Figure 1, the components table, and one paragraph on how the parts call each other. Replace, never append. Touch `#purpose` only when the plan changed what the project is.

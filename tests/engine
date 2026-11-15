@@ -77,11 +77,11 @@ const statuses = r => r.tasks.map(t => `${t.n}:${t.status}`).join(' ')
   ok(calls.filter(c => c.prompt.includes('Suite:')).every(c => c.opts.label === 'branch review' || c.opts.label === 'branch fix'), 'prompts: only the branch review and fix carry Suite:')
   ok(calls.every(c => c.prompt.split('\n').length <= 8), 'prompts: at most 8 lines', String(Math.max(...calls.map(c => c.prompt.split('\n').length))))
   // parallel cap
-  const three = extra => baseArgs({ tracks: [fnd, ta, tb, track('c', 'parallel', [[6, 'sonnet']], '/ws/wt/c')], ...extra })
+  const five = extra => baseArgs({ tracks: [fnd, ta, tb, ...[6, 7, 8].map(n => track(`t${n}`, 'parallel', [[n, 'sonnet']], `/ws/wt/t${n}`))], ...extra })
   const capRun = async extra => { let now = 0, max = 0
-    await run(three(extra), { ...happy, implement: async (p, o) => { now++; max = Math.max(max, now); await new Promise(res => setTimeout(res, 5)); now--; return done(+o.label.split(' ')[1]) } })
+    await run(five(extra), { ...happy, implement: async (p, o) => { now++; max = Math.max(max, now); await new Promise(res => setTimeout(res, 5)); now--; return done(+o.label.split(' ')[1]) } })
     return max }
-  ok(await capRun({}) === 3, 'parallel cap: 3 by default')
+  ok(await capRun({}) === 4, 'parallel cap: 4 of 5 tracks by default')
   ok(await capRun({ maxTracks: 2 }) === 2, 'parallel cap: maxTracks 2')
   // single track
   ;({ result: r, calls } = await run(baseArgs({ tracks: [fnd] }), happy))

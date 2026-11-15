@@ -28,8 +28,8 @@ suite "$r/hang.md" >/dev/null 2>&1 & h=$!
 sleep 0.3; pkill -P $h 2>/dev/null; kill $h 2>/dev/null; wait $h 2>/dev/null
 out=$(suite "$r/ok.md" 2>&1); assert_not_contains "$out" "waiting" "a killed run leaves no stale lock"
 sed '/^\*\*Suite:\*\*/d' "$r/valid.md" > "$r/none.md"
-out=$(suite "$r/none.md" 2>&1); assert_eq 1 $? "a plan without a Suite line exits 1"
-assert_eq "$r/none.md: no **Suite:** line" "$out" "and says so, with no exit line"
+out=$(suite "$r/none.md" 2>&1); [ $? -ne 0 ]; assert_eq 0 $? "a plan without a Suite line fails"
+assert_not_contains "$out" "suite: exit" "and runs nothing"
 suite 2>/dev/null; assert_eq 2 $? "usage exits 2"
 out=$(python3 "$ROOT/scripts/tracks" "$r/ok.md"); assert_not_contains "$out" "suite: exit" "without --suite nothing runs"
 rm -rf "$ROOT/scripts/__pycache__"; suite "$r/ok.md" >/dev/null 2>&1

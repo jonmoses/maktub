@@ -46,13 +46,11 @@ assert_contains "$out" "E8 task 1: Test is empty" "E8 empty test"
 grep -v '^## Review focus' "$FIX/valid.md" > "$TMP/nofocus.md"
 out=$(lint "$TMP/nofocus.md"); assert_eq 1 $? "a lost Review focus heading exits 1"
 assert_eq "E13 plan: no ## Review focus heading" "$out" "E13 names the lost heading"
-sed 's/^## Constraints$/## Design/; s/^## Review focus$/## Review Focus/' "$FIX/valid.md" > "$TMP/nocons.md"
-out=$(lint "$TMP/nocons.md")
-assert_contains "$out" "E13 plan: no ## Constraints heading" "E13 Constraints"
-assert_contains "$out" "E13 plan: no ## Review focus heading" "E13 is exact about the heading's spelling"
-assert_not_contains "$out" "E13 plan: no ## Design heading" "E13 does not fire for a heading that is there"
-{ grep -v '^## Design' "$FIX/valid.md"; printf '\n```\n## Design\n```\n'; } > "$TMP/fdesign.md"
-out=$(lint "$TMP/fdesign.md"); assert_contains "$out" "E13 plan: no ## Design heading" "E13 ignores a fenced heading and one after the tasks"
+sed 's/^## Review focus$/## Review Focus/' "$FIX/valid.md" | grep -v '^## Design' > "$TMP/nodesign.md"
+out=$(lint "$TMP/nodesign.md")
+assert_eq "E13 plan: no ## Review focus heading" "$out" "E13 is exact about the spelling and lets a plan go without ## Design"
+{ grep -v '^## Constraints' "$FIX/valid.md"; printf '\n```\n## Constraints\n```\n'; } > "$TMP/fcons.md"
+out=$(lint "$TMP/fcons.md"); assert_eq "E13 plan: no ## Constraints heading" "$out" "E13 ignores a fenced heading and one after the tasks"
 lint "$TMP/nope.md" >/dev/null; assert_eq 2 $? "missing plan exits 2"
 lint >/dev/null; assert_eq 2 $? "usage exits 2"
 report

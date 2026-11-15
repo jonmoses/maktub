@@ -14,9 +14,9 @@ assert_contains "$summary" "integration integration [5] fixture-valid $r" "integ
 top=$(printf '%s' "$out" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
-print(d["branch"], "|", d["suite"], "|", d["goals"])
+print(d["branch"], "|", d["goals"])
 print(d["tracks"][1]["tasks"])')
-assert_contains "$top" "fixture-valid | python3 -m pytest | ['Rows can be read from csv and json files.', 'Rows can be written back to csv.']" "branch, suite and goals"
+assert_contains "$top" "fixture-valid | ['Rows can be read from csv and json files.', 'Rows can be written back to csv.']" "branch and goals"
 assert_contains "$top" "[{'n': 2, 'model': 'opus-low', 'brief': '$r/.maktub/valid/task-2-brief.md'}, {'n': 3, 'model': 'sonnet', 'brief': '$r/.maktub/valid/task-3-brief.md'}]" "tasks carry model and brief path"
 [ ! -e "$r/.maktub/valid/task-2-brief.md" ]; assert_eq 0 $? "no briefs without --briefs"
 briefed=$(python3 "$ROOT/scripts/tracks" "$r/valid.md" --briefs); assert_eq "$out" "$briefed" "--briefs prints the same JSON"

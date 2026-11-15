@@ -63,7 +63,7 @@ flowchart TB
 <tr><td>skills/execute</td><td>Stage 2. Sets up the branch and worktree, launches the engine with no prompt, decides halts, verifies the final fix, presents the ship gate</td><td>scripts/workspace, scripts/tracks, workflows/engine.js</td></tr>
 <tr><td>skills/ship</td><td>Stage 3. Brings PROJECT.html, NOW.md and BACKLOG.md up to date, deletes the plan, merges or opens the PR, cleans up</td><td>scripts/workspace, templates</td></tr>
 <tr><td>skills/debug</td><td>Bugs, outside the stages: reproduce, isolate, one hypothesis, failing test first</td><td>none</td></tr>
-<tr><td>workflows/engine.js</td><td>The only orchestrator: one implementer per task on the plan's model, one review and at most one fix per track, the merge, one branch review that runs the suite; at most three tracks at once</td><td>contracts, scripts/tracks, scripts/review-package</td></tr>
+<tr><td>workflows/engine.js</td><td>The only orchestrator: one implementer per task on the plan's model, one review and at most one fix per track, the merge, one branch review that runs the suite; at most four tracks at once</td><td>contracts, scripts/tracks, scripts/review-package</td></tr>
 <tr><td>contracts/</td><td>What the implementer, reviewer and integrator do and the JSON block each returns</td><td>none</td></tr>
 <tr><td>scripts/planlib.py, plan-lint, tracks, task-brief</td><td>Parse the plan, lint it (E1 to E13), print tracks with models and brief paths, write one brief per task with the constraints, run the plan's Suite command one run at a time per repository (tracks --suite)</td><td>Python standard library</td></tr>
 <tr><td>scripts/show, workspace, review-package</td><td>Open a page beside the conversation (Ghosttwriter pane, else terminal-browser), name the workspace, package a diff range for a reviewer</td><td>gtw or terminal-browser, git</td></tr>
@@ -72,7 +72,7 @@ flowchart TB
 
 <section id="talk">
 <h2>How the pieces talk</h2>
-<p>Skills are instructions the session follows; they call the scripts and the Workflow tool. brainstorm hands execute a plan path once the owner approves it. execute passes the engine the JSON that <code>scripts/tracks --briefs</code> prints (branch, suite, tracks, each task with its model and brief path). The engine prompts each agent with a contract path and a brief path, never pasted text, and each agent answers with its contract's JSON block. The engine returns one table (tasks, reviews, halted, merge, review) to the session, which writes it to the ledger at <code>.maktub/&lt;plan&gt;/progress.md</code> and relaunches with <code>done</code>, <code>reviewed</code>, <code>fixed</code>, <code>merged</code> and <code>answers</code> after a halt. ship reads the plan and the ledger.</p>
+<p>Skills are instructions the session follows; they call the scripts and the Workflow tool. brainstorm hands execute a plan path once the owner approves it. execute passes the engine the JSON that <code>scripts/tracks --briefs</code> prints (branch, goals, tracks, each task with its model and brief path). The engine prompts each agent with a contract path and a brief path, never pasted text, and each agent answers with its contract's JSON block. The engine returns one table (tasks, reviews, halted, merge, review) to the session, which writes it to the ledger at <code>.maktub/&lt;plan&gt;/progress.md</code> and relaunches with <code>done</code>, <code>reviewed</code>, <code>fixed</code>, <code>merged</code> and <code>answers</code> after a halt. ship reads the plan and the ledger.</p>
 </section>
 
 <section id="pointers">

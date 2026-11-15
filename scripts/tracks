@@ -36,8 +36,6 @@ def main(argv):
     root = pl.repo_root(plan)
     ws = sh('bash', os.path.join(HERE, 'workspace'), plan).stdout.strip()
     if suite:
-        if not p.suite:
-            return fail(f'{plan}: no **Suite:** line')
         lock = open(ws + '/../suite.lock', 'w')
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -77,7 +75,7 @@ def main(argv):
             r = sh('bash', os.path.join(HERE, 'task-brief'), plan, str(t.n))
             if r.returncode:
                 return fail(r.stderr.strip())
-    print(json.dumps({'branch': p.branch, 'suite': p.suite, 'goals': p.goals, 'tracks': tracks}))
+    print(json.dumps({'branch': p.branch, 'goals': p.goals, 'tracks': tracks}))
     return 0
 
 

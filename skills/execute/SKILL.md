@@ -18,10 +18,11 @@ The plan was approved, so nothing here asks the user before the run starts.
 7. Set the plan's NOW row to stage `executing` and commit it on the plan branch.
 
 ## 2. Launch
-Call the Workflow tool with `name: maktub:engine` (when the name is not found, `scriptPath: $P/workflows/engine.js`) and these args, every path absolute:
+Call the Workflow tool with `name: maktub:engine` (name not found: `scriptPath`, a copy of `$P/workflows/engine.js` in `$WS`) and these args, every path absolute:
 `{plan, worktree: $WS/wt/plan, branch, base, pluginRoot: $P, suite: "$P/scripts/tracks --suite <plan>", tracks: T.tracks, agentType}`
-`--suite` runs the plan's Suite command, one run at a time per repository.
-At most three tracks run at once. Add `maxTracks` only when the user has asked for a different number.
+`--suite` runs the plan's Suite, one run at a time per repository.
+Four tracks run at once. Add `maxTracks` only when the user or the project sets another number.
+Launch the engine unedited: its models, the Fable branch review included, override a project's subagent model rule.
 Append `run: <id>` to the ledger.
 
 ## 3. When the run returns
@@ -37,7 +38,7 @@ Then relaunch with the same call plus, from the ledger, `done: [complete task nu
 A track halted at its review is reviewed again, against the amended plan and briefs. Its fixer reads the briefs, so an answer need not restate the ruling.
 
 ## 4. Final review
-- `approved` (the engine approves only with no finding and `suite: pass`): continue.
+- `approved`: continue.
 - `fixed`: read `git diff <fix.base>..<fix.head>` and confirm every finding is addressed and `fix.tests` shows the suite passing. Fix anything left yourself, then run `$P/scripts/tracks --suite <plan>` once.
 - `needs_fixes`: decide each finding, and a failing `suite`, as you would a halt.
 
